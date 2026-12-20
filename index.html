@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SANTRI EXPRESS — Liburan Bermakna & Tetap Istiqomah</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js untuk Grafik KPI -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        emerald: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        },
+                        gold: {
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Kustomisasi scrollbar halus */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* Animasi transisi tab & kartu */
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Custom Checkbox */
+        .task-checkbox:checked + div {
+            background-color: #ecfdf5;
+            border-color: #10b981;
+        }
+        .task-checkbox:checked + div .task-title {
+            text-decoration: line-through;
+            color: #64748b;
+        }
+        .task-checkbox:checked + div .check-circle {
+            background-color: #10b981;
+            border-color: #10b981;
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased pb-24 md:pb-12">
+
+    <!-- Toast Notification (Pengganti alert) -->
+    <div id="toast" class="fixed top-4 right-4 z-50 transform translate-x-full opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium">
+            <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
+            <span id="toast-message">Pesan notifikasi</span>
+        </div>
+    </div>
+
+    <!-- Modal Edit Profil Santri -->
+    <div id="profileModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden fade-in">
+            <div class="bg-emerald-800 p-6 text-white flex justify-between items-center">
+                <div>
+                    <h3 class="text-lg font-bold">Profil Santri</h3>
+                    <p class="text-emerald-200 text-xs mt-0.5">Sesuaikan identitas & target liburanmu</p>
+                </div>
+                <button onclick="closeProfileModal()" class="text-emerald-200 hover:text-white p-2">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <form id="profileForm" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Nama Lengkap Santri</label>
+                    <input type="text" id="inputName" required placeholder="Contoh: Abdullah Al-Faruq"
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Kelas / Marhalah</label>
+                        <input type="text" id="inputClass" required placeholder="Contoh: VIII SMP / 2 MTs"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Target Hafalan</label>
+                        <input type="text" id="inputTarget" required placeholder="Contoh: Juz 30 & 29"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition text-sm">
+                    </div>
+                </div>
+                <div class="pt-2 flex gap-3">
+                    <button type="button" onclick="closeProfileModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold text-sm hover:bg-slate-50 transition">Batal</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-semibold text-sm hover:bg-emerald-700 shadow-md shadow-emerald-600/20 transition">Simpan Profil</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Header / Hero Banner -->
+    <header class="bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 text-white pt-6 pb-16 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+        <!-- Ornamen Latar Belakang -->
+        <div class="absolute top-0 right-0 -mt-12 -mr-12 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute bottom-0 left-0 -mb-12 -ml-12 w-48 h-48 bg-amber-400/10 rounded-full blur-2xl pointer-events-none"></div>
+
+        <div class="max-w-6xl mx-auto relative z-10">
+            <!-- Top Nav Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/30 text-white font-extrabold text-lg">
+                        <i class="fa-solid fa-book-quran"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">SANTRI <span class="text-amber-400">EXPRESS</span></h1>
+                        </div>
+                        <p class="text-emerald-200 text-xs font-medium">Liburan Santai • Ibadah Jalan • Hafalan Aman</p>
+                    </div>
+                </div>
+
+                <!-- Navigasi Desktop -->
+                <nav class="hidden md:flex items-center bg-white/10 backdrop-blur-md p-1 rounded-2xl border border-white/10">
+                    <button onclick="switchTab('dashboard')" id="d-tab-dashboard" class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-white text-emerald-900 shadow-sm">
+                        <i class="fa-solid fa-chart-pie"></i> Dashboard
+                    </button>
+                    <button onclick="switchTab('checklist')" id="d-tab-checklist" class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 text-emerald-100 hover:text-white">
+                        <i class="fa-solid fa-list-check"></i> Cekpoint Harian
+                    </button>
+                    <button onclick="switchTab('hafalan')" id="d-tab-hafalan" class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 text-emerald-100 hover:text-white">
+                        <i class="fa-solid fa-mosque"></i> Metode Salaf
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Kartu Profil Santri di Hero -->
+            <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-extrabold text-xl shrink-0 shadow-inner">
+                        <span id="profileInitials">AF</span>
+                    </div>
+                    <div>
+                        <p class="text-emerald-200 text-xs font-medium uppercase tracking-wider mb-0.5">Ahlan wa Sahlan,</p>
+                        <h2 id="displayName" class="text-lg sm:text-xl font-bold leading-tight">Abdullah Al-Faruq</h2>
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-emerald-100">
+                            <span><i class="fa-solid fa-graduation-cap text-amber-400 mr-1"></i> <span id="displayClass">Kelas VIII (2 MTs)</span></span>
+                            <span><i class="fa-solid fa-bullseye text-amber-400 mr-1"></i> Target: <span id="displayTarget">Juz 30 & 29</span></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 self-end sm:self-center">
+                    <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-950/40 border border-emerald-400/20 text-xs font-medium text-emerald-100">
+                        <i class="fa-regular fa-calendar text-amber-400"></i> Mulai: Senin, 21 Des 2026
+                    </span>
+                    <button onclick="openProfileModal()" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-semibold transition flex items-center gap-2">
+                        <i class="fa-solid fa-pen-to-square"></i> Edit Profil
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-20 space-y-6">
+
+        <!-- ============================================== -->
+        <!-- TAB 1: DASHBOARD UTAMA & KPI GRAFIK            -->
+        <!-- ============================================== -->
+        <section id="view-dashboard" class="space-y-6 fade-in">
+            
+            <!-- Ringkasan Statistik / KPI Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <!-- Card 1: Total Progres -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100 flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Konsistensi</span>
+                        <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                            <i class="fa-solid fa-chart-line"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex items-baseline gap-1">
+                            <span id="kpiTotalPercent" class="text-2xl sm:text-3xl font-extrabold text-slate-800">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-2 rounded-full mt-2 overflow-hidden">
+                            <div id="kpiProgressBar" class="bg-emerald-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Total Cekpoint -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100 flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Amalan Selesai</span>
+                        <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                            <i class="fa-solid fa-check-double"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex items-baseline gap-1">
+                            <span id="kpiCompletedTasks" class="text-2xl sm:text-3xl font-extrabold text-slate-800">0</span>
+                            <span id="kpiTotalTasks" class="text-sm font-semibold text-slate-400">/ 0</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">Pekan 1 (21-27 Des)</p>
+                    </div>
+                </div>
+
+                <!-- Card 3: Fokus Hafalan -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100 flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Skor Hafalan</span>
+                        <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                            <i class="fa-solid fa-book-open-reader"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex items-baseline gap-1">
+                            <span id="kpiHafalanPercent" class="text-2xl sm:text-3xl font-extrabold text-slate-800">0%</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">Muraja'ah & Tikrar</p>
+                    </div>
+                </div>
+
+                <!-- Card 4: Hari Aktif -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100 flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Hari Produktif</span>
+                        <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
+                            <i class="fa-solid fa-fire"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex items-baseline gap-1">
+                            <span id="kpiActiveDays" class="text-2xl sm:text-3xl font-extrabold text-slate-800">0</span>
+                            <span class="text-sm font-semibold text-slate-400">/ 7 Hari</span>
+                        </div>
+                        <p id="kpiStatusLabel" class="text-xs font-semibold text-emerald-600 mt-1">Ayo mulai hari ini!</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Area Grafik (Charts) -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+                <!-- Bar Chart: Konsistensi Harian -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 lg:col-span-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base">Grafik Konsistensi Harian</h3>
+                            <p class="text-xs text-slate-500">Persentase penyelesaian cekpoint Senin - Ahad</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold">
+                            21 - 27 Des 2026
+                        </span>
+                    </div>
+                    <div class="relative h-60 w-full">
+                        <canvas id="weeklyChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Doughnut Chart: Keseimbangan Kategori -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+                    <div class="mb-4">
+                        <h3 class="font-bold text-slate-800 text-base">Keseimbangan Amalan</h3>
+                        <p class="text-xs text-slate-500">Distribusi progres per pilar santri</p>
+                    </div>
+                    <div class="relative h-52 w-full flex items-center justify-center">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                    <div id="categoryLegend" class="grid grid-cols-2 gap-2 mt-4 text-xs">
+                        <!-- Diisi otomatis via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pencapaian / Badges (Achievements) -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                            <i class="fa-solid fa-trophy text-amber-500"></i> Pencapaian (Achievements)
+                        </h3>
+                        <p class="text-xs text-slate-500">Lencana apresiasi untuk keseriusanmu menjaga disiplin selama liburan</p>
+                    </div>
+                </div>
+                <div id="badgesContainer" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <!-- Lencana diisi otomatis via JS -->
+                </div>
+            </div>
+
+            <!-- Quick Action Banner -->
+            <div class="bg-gradient-to-r from-emerald-800 to-teal-700 rounded-2xl p-5 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-md">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-full bg-white/15 flex items-center justify-center text-2xl shrink-0">
+                        <i class="fa-solid fa-hand-holding-heart text-amber-300"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-base">Siap memperbarui cekpoint hari ini?</h4>
+                        <p class="text-emerald-100 text-xs mt-0.5">"Amalan yang paling dicintai Allah adalah yang terus-menerus (istiqomah) walaupun sedikit." (HR. Bukhari & Muslim)</p>
+                    </div>
+                </div>
+                <button onclick="switchTab('checklist')" class="w-full sm:w-auto px-5 py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-bold rounded-xl text-sm transition shadow-lg shrink-0">
+                    Isi Cekpoint <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- TAB 2: CEKPOINT HARIAN (SENIN - AHAD)          -->
+        <!-- ============================================== -->
+        <section id="view-checklist" class="space-y-4 hidden fade-in">
+            
+            <!-- Selector Hari (Scrollable Horizontal di HP) -->
+            <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
+                <div class="flex items-center justify-between mb-2 px-1">
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Pilih Hari Liburan</span>
+                    <button onclick="resetAllData()" class="text-xs text-rose-500 hover:text-rose-700 font-semibold flex items-center gap-1">
+                        <i class="fa-solid fa-rotate-left"></i> Reset Data
+                    </button>
+                </div>
+                <div id="daySelector" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                    <!-- Tombol hari Senin-Ahad diisi via JS -->
+                </div>
+            </div>
+
+            <!-- Ringkasan Hari Terpilih -->
+            <div class="bg-emerald-900 text-white rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+                <div>
+                    <span id="activeDayDate" class="text-xs font-semibold text-amber-300 uppercase tracking-wider">Senin, 21 Desember 2026</span>
+                    <h3 id="activeDayTitle" class="text-xl font-extrabold mt-0.5">Rundown Santri Express</h3>
+                    <p class="text-emerald-200 text-xs mt-1">Klik setiap aktivitas yang sudah selesai dilaksanakan.</p>
+                </div>
+                <div class="flex items-center gap-4 bg-white/10 px-4 py-3 rounded-xl">
+                    <div class="text-right">
+                        <div class="text-xs text-emerald-200">Progres Hari Ini</div>
+                        <div id="dayProgressText" class="text-lg font-extrabold">0 / 0</div>
+                    </div>
+                    <div class="w-12 h-12 rounded-full border-4 border-emerald-400/30 flex items-center justify-center font-bold text-sm" id="dayProgressCircle">
+                        0%
+                    </div>
+                </div>
+            </div>
+
+            <!-- Daftar Aktivitas Harian -->
+            <div id="checklistContainer" class="space-y-3">
+                <!-- Daftar tugas dikelompokkan berdasarkan waktu (Pagi, Siang, Sore, Malam) -->
+            </div>
+
+        </section>
+
+        <!-- ============================================== -->
+        <!-- TAB 3: METODE PENJAGA HAFALAN (MANHAJ SALAF)   -->
+        <!-- ============================================== -->
+        <section id="view-hafalan" class="space-y-5 hidden fade-in">
+            
+            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-100">
+                <div class="flex items-start gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-kaaba"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-extrabold text-slate-800">Metode Menjaga Hafalan (Versi Liburan Santai)</h3>
+                        <p class="text-sm text-slate-600 mt-1">
+                            Selama liburan, kita tidak mengejar setoran baru yang berat. Fokus utamanya adalah <strong>menjaga hafalan lama (Muraja'ah)</strong> menggunakan prinsip ulama salaf yang disederhanakan agar tetap ringan dan menyenangkan.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grid Kartu Metode -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                
+                <!-- Metode 1 -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 hover:border-emerald-300 transition">
+                    <div class="flex items-center gap-3 mb-3">
+                        <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-sm">1</span>
+                        <h4 class="font-bold text-slate-800">Tikrar Ringan (3x - 5x)</h4>
+                    </div>
+                    <p class="text-sm text-slate-600 leading-relaxed mb-3">
+                        Di pondok biasanya mengulang 20-40 kali. Saat liburan, cukup pilih <strong>½ halaman atau 1 surat pendek</strong> lalu baca dengan tartil sambil melihat mushaf sebanyak 3-5 kali ba'da Subuh.
+                    </p>
+                    <div class="bg-emerald-50 text-emerald-800 text-xs font-medium px-3 py-2 rounded-lg">
+                        <i class="fa-solid fa-clock mr-1"></i> Waktu terbaik: Ba'da Subuh (±10 menit)
+                    </div>
+                </div>
+
+                <!-- Metode 2 -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 hover:border-emerald-300 transition">
+                    <div class="flex items-center gap-3 mb-3">
+                        <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-sm">2</span>
+                        <h4 class="font-bold text-slate-800">Muraja'ah dalam Shalat</h4>
+                    </div>
+                    <p class="text-sm text-slate-600 leading-relaxed mb-3">
+                        Cara paling efektif mengikat hafalan ala salaf adalah membawanya ke dalam shalat. Gunakan hafalanmu pada <strong>Shalat Dhuha, Qobliyah/Ba'diyah, atau Witir</strong>.
+                    </p>
+                    <div class="bg-amber-50 text-amber-800 text-xs font-medium px-3 py-2 rounded-lg">
+                        <i class="fa-solid fa-lightbulb mr-1"></i> Tips: Pilih 1 halaman untuk 2 rakaat shalat.
+                    </div>
+                </div>
+
+                <!-- Metode 3 -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 hover:border-emerald-300 transition">
+                    <div class="flex items-center gap-3 mb-3">
+                        <span class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-sm">3</span>
+                        <h4 class="font-bold text-slate-800">Tasmi' Keluarga (Sima'an Santai)</h4>
+                    </div>
+                    <p class="text-sm text-slate-600 leading-relaxed mb-3">
+                        Menyetorkan hafalan tidak harus ke ustadz. Mintalah <strong>Ayah, Ibu, atau Kakak</strong> menyimak bacaanmu 1 halaman sambil bersantai di ruang tamu sore hari. Ini sekaligus membahagiakan orang tua!
+                    </p>
+                    <div class="bg-blue-50 text-blue-800 text-xs font-medium px-3 py-2 rounded-lg">
+                        <i class="fa-solid fa-heart mr-1"></i> Manfaat: Melatih keberanian & birrul walidain.
+                    </div>
+                </div>
+
+                <!-- Metode 4 -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 hover:border-emerald-300 transition">
+                    <div class="flex items-center gap-3 mb-3">
+                        <span class="w-8 h-8 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center font-bold text-sm">4</span>
+                        <h4 class="font-bold text-slate-800">Sima'an Audio Murottal</h4>
+                    </div>
+                    <p class="text-sm text-slate-600 leading-relaxed mb-3">
+                        Saat perjalanan liburan atau membantu pekerjaan rumah, putar murottal dari Qari pilihan (seperti Syaikh Al-Hushari atau Misyari Rasyid) pada surat yang sedang dihafal untuk menjaga kualitas tajwid.
+                    </p>
+                    <div class="bg-purple-50 text-purple-800 text-xs font-medium px-3 py-2 rounded-lg">
+                        <i class="fa-solid fa-headphones mr-1"></i> Mudah dilakukan sambil beraktivitas.
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Quote Penutup -->
+            <div class="bg-slate-800 text-slate-100 rounded-2xl p-6 text-center">
+                <i class="fa-solid fa-quote-left text-amber-400 text-2xl mb-2"></i>
+                <p class="text-sm sm:text-base font-medium italic max-w-2xl mx-auto">
+                    "Perumpamaan penghafal Al-Qur'an itu seperti pemilik unta yang diikat. Jika ia terus mengikatnya (muraja'ah), unta itu akan tetap berada padanya. Jika ia melepaskannya, unta itu akan pergi."
+                </p>
+                <p class="text-xs text-amber-300 font-bold mt-3">— HR. Bukhari & Muslim —</p>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar (Khusus Mobile) -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-2 z-40 shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
+        <div class="flex items-center justify-around">
+            <button onclick="switchTab('dashboard')" id="m-tab-dashboard" class="m-nav-btn flex flex-col items-center gap-1 p-2 text-emerald-700">
+                <i class="fa-solid fa-chart-pie text-lg"></i>
+                <span class="text-[10px] font-bold">Dashboard</span>
+            </button>
+            <button onclick="switchTab('checklist')" id="m-tab-checklist" class="m-nav-btn flex flex-col items-center gap-1 p-2 text-slate-400">
+                <i class="fa-solid fa-list-check text-lg"></i>
+                <span class="text-[10px] font-bold">Cekpoint</span>
+            </button>
+            <button onclick="switchTab('hafalan')" id="m-tab-hafalan" class="m-nav-btn flex flex-col items-center gap-1 p-2 text-slate-400">
+                <i class="fa-solid fa-mosque text-lg"></i>
+                <span class="text-[10px] font-bold">Metode</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // ==========================================
+        // 1. DATA & KONFIGURASI RUNDOWN
+        // ==========================================
+        const DAYS = [
+            { id: 'senin', label: 'Senin', date: '21 Des 2026' },
+            { id: 'selasa', label: 'Selasa', date: '22 Des 2026' },
+            { id: 'rabu', label: 'Rabu', date: '23 Des 2026' },
+            { id: 'kamis', label: 'Kamis', date: '24 Des 2026' },
+            { id: 'jumat', label: 'Jumat', date: '25 Des 2026' },
+            { id: 'sabtu', label: 'Sabtu', date: '26 Des 2026' },
+            { id: 'ahad', label: 'Ahad', date: '27 Des 2026' }
+        ];
+
+        // Kategori: ibadah, hafalan, adab, ilmu
+        const TASK_TEMPLATE = [
+            { id: 't1', session: 'Pagi Berkah', time: '04:30 - 06:00', title: 'Shalat Subuh Berjamaah & Dzikir Pagi', category: 'ibadah', icon: 'fa-mosque' },
+            { id: 't2', session: 'Pagi Berkah', time: '06:00 - 06:30', title: 'Tikrar & Muraja\'ah Hafalan (3x - 5x)', category: 'hafalan', icon: 'fa-book-quran' },
+            { id: 't3', session: 'Pagi Berkah', time: '07:00 - 08:30', title: 'Rapikan Kamar & Bantu Orang Tua', category: 'adab', icon: 'fa-broom' },
+            { id: 't4', session: 'Siang Produktif', time: '09:00 - 11:00', title: 'Shalat Dhuha & Baca Hafalan di Shalat', category: 'hafalan', icon: 'fa-sun' },
+            { id: 't5', session: 'Siang Produktif', time: '12:00 - 13:00', title: 'Shalat Dzuhur & Qailulah (Istirahat Siang)', category: 'ibadah', icon: 'fa-cloud-sun' },
+            { id: 't6', session: 'Sore Santai', time: '15:30 - 16:30', title: 'Shalat Ashar & Dzikir Petang', category: 'ibadah', icon: 'fa-wind' },
+            { id: 't7', session: 'Sore Santai', time: '16:30 - 17:30', title: 'Tasmi\' Santai / Sima\'an Audio Murottal', category: 'hafalan', icon: 'fa-headphones' },
+            { id: 't8', session: 'Malam Bermakna', time: '18:00 - 19:30', title: 'Maghrib, Isya & Mengobrol Hangat dgn Keluarga', category: 'adab', icon: 'fa-people-roof' },
+            { id: 't9', session: 'Malam Bermakna', time: '20:00 - 20:30', title: 'Kajian Ringkas / Baca Buku Islam (15-20 mnt)', category: 'ilmu', icon: 'fa-book-open' },
+            { id: 't10', session: 'Malam Bermakna', time: '21:00', title: 'Dzikir Sebelum Tidur & Istirahat Tepat Waktu', category: 'ibadah', icon: 'fa-moon' }
+        ];
+
+        const CATEGORY_META = {
+            ibadah: { label: 'Ibadah', color: '#10b981', bg: 'bg-emerald-50', text: 'text-emerald-700' },
+            hafalan: { label: 'Hafalan', color: '#f59e0b', bg: 'bg-amber-50', text: 'text-amber-700' },
+            adab: { label: 'Adab & Mandiri', color: '#3b82f6', bg: 'bg-blue-50', text: 'text-blue-700' },
+            ilmu: { label: 'Ilmu Syar\'i', color: '#8b5cf6', bg: 'bg-purple-50', text: 'text-purple-700' }
+        };
+
+        // ==========================================
+        // 2. STATE & LOCAL STORAGE
+        // ==========================================
+        const STORAGE_KEY = 'santri_express_v1';
+        let activeDay = 'senin';
+        let weeklyChartInstance = null;
+        let categoryChartInstance = null;
+
+        let appState = loadState();
+
+        function loadState() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try { return JSON.parse(saved); } catch (e) {}
+            }
+            // Data default awal
+            const checks = {};
+            DAYS.forEach(d => { checks[d.id] = {}; });
+            return {
+                profile: {
+                    name: 'Abdullah Al-Faruq',
+                    className: 'Kelas VIII (2 MTs)',
+                    target: 'Juz 30 & 29'
+                },
+                checks: checks
+            };
+        }
+
+        function saveState() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        }
+
+        // ==========================================
+        // 3. NAVIGASI TAB
+        // ==========================================
+        function switchTab(tabName) {
+            ['dashboard', 'checklist', 'hafalan'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+                
+                // Desktop button styling
+                const dBtn = document.getElementById(`d-tab-${t}`);
+                if (t === tabName) {
+                    dBtn.className = 'nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-white text-emerald-900 shadow-sm';
+                } else {
+                    dBtn.className = 'nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 text-emerald-100 hover:text-white';
+                }
+
+                // Mobile button styling
+                const mBtn = document.getElementById(`m-tab-${t}`);
+                if (t === tabName) {
+                    mBtn.className = 'm-nav-btn flex flex-col items-center gap-1 p-2 text-emerald-700';
+                } else {
+                    mBtn.className = 'm-nav-btn flex flex-col items-center gap-1 p-2 text-slate-400';
+                }
+            });
+
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            if (tabName === 'dashboard') {
+                updateDashboard();
+            } else if (tabName === 'checklist') {
+                renderChecklist();
+            }
+        }
+
+        // ==========================================
+        // 4. PROFIL SANTRI & MODAL
+        // ==========================================
+        function renderProfile() {
+            const p = appState.profile;
+            document.getElementById('displayName').textContent = p.name;
+            document.getElementById('displayClass').textContent = p.className;
+            document.getElementById('displayTarget').textContent = p.target;
+
+            // Buat inisial nama
+            const parts = p.name.trim().split(' ');
+            let initials = parts[0] ? parts[0][0] : 'S';
+            if (parts.length > 1) initials += parts[1][0];
+            document.getElementById('profileInitials').textContent = initials.toUpperCase();
+        }
+
+        function openProfileModal() {
+            document.getElementById('inputName').value = appState.profile.name;
+            document.getElementById('inputClass').value = appState.profile.className;
+            document.getElementById('inputTarget').value = appState.profile.target;
+            const modal = document.getElementById('profileModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeProfileModal() {
+            const modal = document.getElementById('profileModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('profileForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            appState.profile.name = document.getElementById('inputName').value.trim();
+            appState.profile.className = document.getElementById('inputClass').value.trim();
+            appState.profile.target = document.getElementById('inputTarget').value.trim();
+            saveState();
+            renderProfile();
+            closeProfileModal();
+            showToast('Profil santri berhasil diperbarui!');
+        });
+
+        // ==========================================
+        // 5. CEKPOINT HARIAN
+        // ==========================================
+        function renderDaySelector() {
+            const container = document.getElementById('daySelector');
+            container.innerHTML = '';
+
+            DAYS.forEach(day => {
+                const completedCount = Object.values(appState.checks[day.id] || {}).filter(Boolean).length;
+                const isActive = day.id === activeDay;
+                const pct = Math.round((completedCount / TASK_TEMPLATE.length) * 100);
+
+                const btn = document.createElement('button');
+                btn.onclick = () => { activeDay = day.id; renderDaySelector(); renderChecklist(); };
+                btn.className = `shrink-0 px-4 py-2.5 rounded-xl border transition text-left min-w-[92px] ${
+                    isActive 
+                    ? 'bg-emerald-700 border-emerald-700 text-white shadow-md shadow-emerald-700/20' 
+                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                }`;
+                btn.innerHTML = `
+                    <div class="text-xs font-bold">${day.label}</div>
+                    <div class="text-[10px] ${isActive ? 'text-emerald-200' : 'text-slate-400'} mt-0.5">${day.date.replace(' 2026', '')}</div>
+                    <div class="w-full h-1.5 rounded-full mt-2 ${isActive ? 'bg-emerald-900/50' : 'bg-slate-200'} overflow-hidden">
+                        <div class="h-full ${isActive ? 'bg-amber-400' : 'bg-emerald-500'}" style="width: ${pct}%"></div>
+                    </div>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function renderChecklist() {
+            renderDaySelector();
+            const dayObj = DAYS.find(d => d.id === activeDay);
+            document.getElementById('activeDayDate').textContent = `${dayObj.label}, ${dayObj.date}`;
+            
+            const dayChecks = appState.checks[activeDay] || {};
+            const completed = Object.values(dayChecks).filter(Boolean).length;
+            const total = TASK_TEMPLATE.length;
+            const pct = Math.round((completed / total) * 100);
+
+            document.getElementById('dayProgressText').textContent = `${completed} / ${total}`;
+            document.getElementById('dayProgressCircle').textContent = `${pct}%`;
+
+            // Kelompokkan tugas berdasarkan session
+            const sessions = {};
+            TASK_TEMPLATE.forEach(task => {
+                if (!sessions[task.session]) sessions[task.session] = [];
+                sessions[task.session].push(task);
+            });
+
+            const container = document.getElementById('checklistContainer');
+            container.innerHTML = '';
+
+            Object.keys(sessions).forEach(sessionName => {
+                const groupDiv = document.createElement('div');
+                groupDiv.className = 'bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100';
+                
+                let itemsHTML = sessions[sessionName].map(task => {
+                    const isChecked = !!dayChecks[task.id];
+                    const meta = CATEGORY_META[task.category];
+                    return `
+                        <label class="block cursor-pointer group">
+                            <input type="checkbox" class="task-checkbox sr-only" ${isChecked ? 'checked' : ''} onchange="toggleTask('${activeDay}', '${task.id}')">
+                            <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-100 bg-slate-50/60 hover:bg-slate-50 transition">
+                                <div class="flex items-center gap-3.5">
+                                    <div class="check-circle w-6 h-6 rounded-full border-2 border-slate-300 flex items-center justify-center text-transparent transition shrink-0">
+                                        <i class="fa-solid fa-check text-xs"></i>
+                                    </div>
+                                    <div>
+                                        <div class="task-title font-semibold text-sm text-slate-800 transition">${task.title}</div>
+                                        <div class="flex flex-wrap items-center gap-2 mt-1">
+                                            <span class="text-[11px] text-slate-500 font-medium"><i class="fa-regular fa-clock mr-1"></i>${task.time}</span>
+                                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${meta.bg} ${meta.text}">${meta.label}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="w-8 h-8 rounded-lg bg-white border border-slate-100 text-slate-400 flex items-center justify-center shrink-0 hidden sm:flex">
+                                    <i class="fa-solid ${task.icon} text-xs"></i>
+                                </div>
+                            </div>
+                        </label>
+                    `;
+                }).join('');
+
+                groupDiv.innerHTML = `
+                    <h4 class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span> ${sessionName}
+                    </h4>
+                    <div class="space-y-2.5">${itemsHTML}</div>
+                `;
+                container.appendChild(groupDiv);
+            });
+        }
+
+        function toggleTask(dayId, taskId) {
+            if (!appState.checks[dayId]) appState.checks[dayId] = {};
+            appState.checks[dayId][taskId] = !appState.checks[dayId][taskId];
+            saveState();
+            renderChecklist();
+            updateDashboard();
+            
+            if (appState.checks[dayId][taskId]) {
+                showToast('MasyaAllah, Barakallahu fiik! Progres tercatat.');
+            }
+        }
+
+        function resetAllData() {
+            const checks = {};
+            DAYS.forEach(d => { checks[d.id] = {}; });
+            appState.checks = checks;
+            saveState();
+            renderChecklist();
+            updateDashboard();
+            showToast('Semua cekpoint telah di-reset ke awal.', 'fa-rotate-left');
+        }
+
+        // ==========================================
+        // 6. DASHBOARD, GRAFIK (CHART.JS) & BADGES
+        // ==========================================
+        function updateDashboard() {
+            const totalPerDay = TASK_TEMPLATE.length;
+            const grandTotal = totalPerDay * DAYS.length;
+            let grandCompleted = 0;
+            let activeDays = 0;
+
+            const dailyPercentages = [];
+            const catCompleted = { ibadah: 0, hafalan: 0, adab: 0, ilmu: 0 };
+            const catTotal = { ibadah: 0, hafalan: 0, adab: 0, ilmu: 0 };
+
+            TASK_TEMPLATE.forEach(t => { catTotal[t.category] += DAYS.length; });
+
+            DAYS.forEach(day => {
+                const dayChecks = appState.checks[day.id] || {};
+                let dayDone = 0;
+                TASK_TEMPLATE.forEach(task => {
+                    if (dayChecks[task.id]) {
+                        dayDone++;
+                        grandCompleted++;
+                        catCompleted[task.category]++;
+                    }
+                });
+                if (dayDone > 0) activeDays++;
+                dailyPercentages.push(Math.round((dayDone / totalPerDay) * 100));
+            });
+
+            const totalPct = Math.round((grandCompleted / grandTotal) * 100);
+            const hafalanPct = Math.round((catCompleted.hafalan / catTotal.hafalan) * 100);
+
+            // Update KPI Cards
+            document.getElementById('kpiTotalPercent').textContent = `${totalPct}%`;
+            document.getElementById('kpiProgressBar').style.width = `${totalPct}%`;
+            document.getElementById('kpiCompletedTasks').textContent = grandCompleted;
+            document.getElementById('kpiTotalTasks').textContent = `/ ${grandTotal}`;
+            document.getElementById('kpiHafalanPercent').textContent = `${hafalanPct}%`;
+            document.getElementById('kpiActiveDays').textContent = activeDays;
+
+            const statusEl = document.getElementById('kpiStatusLabel');
+            if (totalPct >= 80) { statusEl.textContent = 'Mumtaz! Sangat Istiqomah'; statusEl.className = 'text-xs font-semibold text-emerald-600 mt-1'; }
+            else if (totalPct >= 50) { statusEl.textContent = 'Jayyid Jiddan! Pertahankan'; statusEl.className = 'text-xs font-semibold text-amber-600 mt-1'; }
+            else if (totalPct > 0) { statusEl.textContent = 'Awal yang bagus, semangat!'; statusEl.className = 'text-xs font-semibold text-blue-600 mt-1'; }
+            else { statusEl.textContent = 'Ayo mulai hari ini!'; statusEl.className = 'text-xs font-semibold text-slate-500 mt-1'; }
+
+            renderCharts(dailyPercentages, catCompleted);
+            renderBadges(totalPct, activeDays, hafalanPct, grandCompleted);
+        }
+
+        function renderCharts(dailyPercentages, catCompleted) {
+            // 1. Bar Chart Mingguan
+            const ctxWeekly = document.getElementById('weeklyChart').getContext('2d');
+            if (weeklyChartInstance) weeklyChartInstance.destroy();
+
+            weeklyChartInstance = new Chart(ctxWeekly, {
+                type: 'bar',
+                data: {
+                    labels: DAYS.map(d => d.label),
+                    datasets: [{
+                        label: 'Progres (%)',
+                        data: dailyPercentages,
+                        backgroundColor: dailyPercentages.map(val => val >= 80 ? '#059669' : val >= 50 ? '#10b981' : '#34d399'),
+                        borderRadius: 8,
+                        borderSkipped: false,
+                        barPercentage: 0.55
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            padding: 10,
+                            cornerRadius: 8,
+                            callbacks: { label: ctx => ` ${ctx.raw}% Selesai` }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            grid: { color: '#f1f5f9' },
+                            ticks: { callback: v => v + '%', font: { size: 11 } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { size: 12, weight: 'bold' } }
+                        }
+                    }
+                }
+            });
+
+            // 2. Doughnut Chart Kategori
+            const ctxCat = document.getElementById('categoryChart').getContext('2d');
+            if (categoryChartInstance) categoryChartInstance.destroy();
+
+            const catKeys = ['ibadah', 'hafalan', 'adab', 'ilmu'];
+            const catDataValues = catKeys.map(k => catCompleted[k]);
+            const hasData = catDataValues.some(v => v > 0);
+
+            categoryChartInstance = new Chart(ctxCat, {
+                type: 'doughnut',
+                data: {
+                    labels: catKeys.map(k => CATEGORY_META[k].label),
+                    datasets: [{
+                        data: hasData ? catDataValues : [1, 1, 1, 1],
+                        backgroundColor: hasData 
+                            ? catKeys.map(k => CATEGORY_META[k].color)
+                            : ['#e2e8f0', '#e2e8f0', '#e2e8f0', '#e2e8f0'],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            enabled: hasData,
+                            backgroundColor: '#0f172a',
+                            callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} cekpoint` }
+                        }
+                    }
+                }
+            });
+
+            // Legend Kustom
+            const legendEl = document.getElementById('categoryLegend');
+            legendEl.innerHTML = catKeys.map(k => `
+                <div class="flex items-center justify-between px-2 py-1 rounded-lg bg-slate-50">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:${CATEGORY_META[k].color}"></span>
+                        <span class="text-slate-600 font-medium">${CATEGORY_META[k].label}</span>
+                    </div>
+                    <span class="font-bold text-slate-800">${catCompleted[k]}</span>
+                </div>
+            `).join('');
+        }
+
+        function renderBadges(totalPct, activeDays, hafalanPct, grandCompleted) {
+            const badges = [
+                {
+                    title: 'Langkah Pertama',
+                    desc: 'Selesaikan min. 1 cekpoint',
+                    icon: 'fa-seedling',
+                    unlocked: grandCompleted >= 1,
+                    color: 'emerald'
+                },
+                {
+                    title: 'Penjaga Al-Qur\'an',
+                    desc: 'Skor Hafalan ≥ 50%',
+                    icon: 'fa-book-quran',
+                    unlocked: hafalanPct >= 50,
+                    color: 'amber'
+                },
+                {
+                    title: 'Pejuang Istiqomah',
+                    desc: 'Aktif min. 4 hari',
+                    icon: 'fa-fire',
+                    unlocked: activeDays >= 4,
+                    color: 'blue'
+                },
+                {
+                    title: 'Santri Mumtaz',
+                    desc: 'Konsistensi ≥ 80%',
+                    icon: 'fa-crown',
+                    unlocked: totalPct >= 80,
+                    color: 'purple'
+                }
+            ];
+
+            const container = document.getElementById('badgesContainer');
+            container.innerHTML = badges.map(b => `
+                <div class="p-3.5 rounded-2xl border text-center transition ${
+                    b.unlocked 
+                    ? `bg-${b.color}-50 border-${b.color}-200` 
+                    : 'bg-slate-50 border-slate-100 opacity-60 grayscale'
+                }">
+                    <div class="w-10 h-10 mx-auto rounded-xl flex items-center justify-center text-lg mb-2 ${
+                        b.unlocked 
+                        ? `bg-${b.color}-500 text-white shadow-md` 
+                        : 'bg-slate-200 text-slate-400'
+                    }">
+                        <i class="fa-solid ${b.icon}"></i>
+                    </div>
+                    <div class="text-xs font-bold text-slate-800">${b.title}</div>
+                    <div class="text-[10px] text-slate-500 mt-0.5">${b.desc}</div>
+                    <div class="mt-2 inline-block px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${
+                        b.unlocked ? `bg-${b.color}-200/70 text-${b.color}-800` : 'bg-slate-200 text-slate-500'
+                    }">
+                        ${b.unlocked ? 'Terbuka' : 'Terkunci'}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // 7. UTILITAS TOAST
+        // ==========================================
+        let toastTimeout;
+        function showToast(msg, icon = 'fa-circle-check') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            document.getElementById('toast-icon').className = `fa-solid ${icon} text-emerald-400`;
+            
+            toast.classList.remove('translate-x-full', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-x-full', 'opacity-0');
+            }, 2600);
+        }
+
+        // ==========================================
+        // INISIALISASI APLIKASI
+        // ==========================================
+        window.onload = function() {
+            renderProfile();
+            updateDashboard();
+            renderChecklist();
+        };
+    </script>
+</body>
+</html>
