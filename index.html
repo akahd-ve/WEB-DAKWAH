@@ -19,6 +19,7 @@
             #daySelector button { min-width: 48px; }
             #quranDailyTracker { padding: 13px !important; }
             #categoryFilterBar button { padding: 7px 11px !important; }
+            #checklistContainer input[list], #checklistContainer select { min-height: 38px; }
             .m-nav-btn { min-width: 0; }
         }
         .task-checkbox:checked + div .check-circle { background: #059669; border-color: #059669; color: white; transform: scale(1.06); }
@@ -695,20 +696,23 @@
             { id: 't1', session: 'Pagi Berkah', time: '04:30 - 06:00', endHour: 6.5, title: 'Shalat Subuh Berjamaah & Dzikir Pagi', category: 'ibadah', icon: 'fa-mosque', tip: 'Dua rakaat fajar lebih baik dari dunia dan seisinya.' },
             { id: 't2', session: 'Pagi Berkah', time: '06:00 - 06:30', endHour: 24, title: 'Tikrar & Muraja\'ah Hafalan Pagi (Fleksibel)', category: 'hafalan', icon: 'fa-book-quran', tip: 'Terlewat pagi? Bisa dikejar di waktu siang, sore, atau malam.' },
             { id: 't3', session: 'Pagi Berkah', time: '07:00 - 08:30', endHour: 10, title: 'Rapikan Kamar & Bantu Orang Tua', category: 'adab', icon: 'fa-broom', tip: 'Birrul walidain dan kemandirian adalah ciri santri teladan.' },
-            { id: 't4', session: 'Siang Produktif', time: '09:00 - 11:00', endHour: 24, title: 'Shalat Dhuha & Kejar Hafalan Siang', category: 'hafalan', icon: 'fa-sun', tip: 'Membawa hafalan dalam shalat sunnah sangat menguatkan ingatan.' },
+            { id: 't12', session: 'Pagi Berkah', time: '09:00 - 11:00', endHour: 11, title: 'Happy Time — Waktu Bermain & Rekreasi Pagi', category: 'rekreasi', icon: 'fa-face-smile', tip: 'Manfaatkan waktu senggang untuk bermain sehat, berkreasi, atau beraktivitas bersama keluarga.' },
             { id: 't5', session: 'Siang Produktif', time: '12:00 - 13:00', endHour: 15, title: 'Shalat Dzuhur & Qailulah (Istirahat Siang)', category: 'ibadah', icon: 'fa-cloud-sun', tip: 'Qailulah membantu tubuh segar untuk muraja\'ah sore.' },
             { id: 't6', session: 'Sore Santai', time: '15:30 - 16:30', endHour: 18, title: 'Shalat Ashar & Dzikir Petang', category: 'ibadah', icon: 'fa-wind', tip: 'Dzikir petang menjadi perisai diri hingga pagi hari.' },
             { id: 't7', session: 'Sore Santai', time: '16:30 - 17:30', endHour: 24, title: 'Tasmi\' Santai / Kejar Hafalan Sore', category: 'hafalan', icon: 'fa-headphones', tip: 'Minta Ayah/Ibu menyimak bacaanmu atau dengarkan murottal.' },
+            { id: 't11', session: 'Sore Santai', time: '17:30 - 18:00', endHour: 18, title: 'Happy Time — Waktu Bermain & Rekreasi Sore', category: 'rekreasi', icon: 'fa-face-smile', tip: 'Waktu bermain yang sehat dan terukur untuk menyegarkan pikiran setelah kegiatan harian.' },
             { id: 't8', session: 'Malam Bermakna', time: '18:00 - 19:30', endHour: 21, title: 'Maghrib, Isya & Mengobrol Hangat dgn Keluarga', category: 'adab', icon: 'fa-people-roof', tip: 'Hangatkan suasana rumah dengan adab dan senyuman.' },
             { id: 't9', session: 'Malam Bermakna', time: '20:00 - 20:30', endHour: 23, title: 'Kajian Ringkas / Baca Buku Islam (15-20 mnt)', category: 'ilmu', icon: 'fa-book-open', tip: 'Sedikit ilmu yang rutin lebih berkah daripada banyak tapi putus.' },
-            { id: 't10', session: 'Malam Bermakna', time: '21:00', endHour: 24, title: 'Dzikir Sebelum Tidur & Istirahat Tepat Waktu', category: 'ibadah', icon: 'fa-moon', tip: 'Bangun pagi lebih mudah bila tidur lebih awal.' }
+            { id: 't13', session: 'Malam Bermakna', time: '20:30 - 22:00', endHour: 22, title: 'Happy Time — Waktu Santai & Rekreasi Malam', category: 'rekreasi', icon: 'fa-gamepad', tip: 'Pilih hiburan yang positif dan tetap jaga batas waktu agar tidak mengganggu waktu istirahat.' },
+            { id: 't10', session: 'Malam Bermakna', time: '22:00', endHour: 24, title: 'Dzikir Sebelum Tidur & Istirahat Tepat Waktu', category: 'ibadah', icon: 'fa-moon', tip: 'Tutup hari dengan dzikir sebelum tidur, lalu istirahat agar tubuh siap beraktivitas esok hari.' }
         ];
 
         const CATEGORY_META = {
             ibadah: { label: 'Ibadah', color: '#10b981', bg: 'bg-emerald-50', text: 'text-emerald-700' },
             hafalan: { label: 'Hafalan', color: '#f59e0b', bg: 'bg-amber-50', text: 'text-amber-700' },
             adab: { label: 'Adab & Mandiri', color: '#3b82f6', bg: 'bg-blue-50', text: 'text-blue-700' },
-            ilmu: { label: 'Ilmu Syar\'i', color: '#8b5cf6', bg: 'bg-purple-50', text: 'text-purple-700' }
+            ilmu: { label: 'Ilmu Syar\'i', color: '#8b5cf6', bg: 'bg-purple-50', text: 'text-purple-700' },
+            rekreasi: { label: 'Happy Time', color: '#ec4899', bg: 'bg-pink-50', text: 'text-pink-700' }
         };
 
         // ==========================================
@@ -1126,6 +1130,7 @@
                                     </div>
                                 </div>
                             </label>
+                            ${task.category === 'rekreasi' ? renderHappyTimeFields(active, activeDay, isLocked, task.id) : ''}
                             ${isTikrarTask ? `
                                 <div class="px-3.5 pb-3.5 pt-0 flex items-center justify-between gap-2 border-t border-slate-200/60 mt-1 pt-2.5">
                                     <span class="text-[11px] font-semibold text-amber-700">
@@ -1160,6 +1165,77 @@
             renderDailyReflection();
         }
 
+
+        function getHappyTimeData(active, dayId, taskId) {
+            const saved = active.happyTime && active.happyTime[dayId];
+            if (!saved) return { activity: '', satisfaction: '' };
+            // Kompatibel dengan catatan Happy Time lama yang tersimpan untuk slot 17:30.
+            if (taskId === 't11' && (saved.activity || saved.satisfaction)) return saved;
+            return saved[taskId] || { activity: '', satisfaction: '' };
+        }
+
+        function renderHappyTimeFields(active, dayId, locked, taskId) {
+            const data = getHappyTimeData(active, dayId, taskId);
+            const options = ['Bermain bola', 'Bersepeda', 'Bermain bersama keluarga', 'Permainan papan', 'Menggambar / mewarnai', 'Membaca santai', 'Game edukatif', 'Aktivitas luar ruangan', 'Lainnya'];
+            return `
+                <div class="px-3.5 pb-3.5 pt-2 border-t border-pink-100 mt-1 space-y-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 mb-1">Pilih / tulis kegiatan</label>
+                            <input id="happyActivityInput-${taskId}" list="happyActivityOptions-${taskId}" maxlength="80"
+                                value="${escapeHTML(data.activity || '')}" ${locked ? 'disabled' : ''}
+                                placeholder="Contoh: bermain bola"
+                                class="w-full px-3 py-2 rounded-lg border border-pink-200 bg-white text-xs outline-none focus:ring-2 focus:ring-pink-100 disabled:bg-slate-100 disabled:text-slate-400">
+                            <datalist id="happyActivityOptions-${taskId}">${options.map(x => `<option value="${x}"></option>`).join('')}</datalist>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 mb-1">Bagaimana perasaanmu?</label>
+                            <select id="happySatisfactionSelect-${taskId}" ${locked ? 'disabled' : ''}
+                                class="w-full px-3 py-2 rounded-lg border border-pink-200 bg-white text-xs outline-none focus:ring-2 focus:ring-pink-100 disabled:bg-slate-100 disabled:text-slate-400">
+                                <option value="">Pilih hasil...</option>
+                                <option value="Puas" ${data.satisfaction === 'Puas' ? 'selected' : ''}>😊 Puas</option>
+                                <option value="Tidak Puas" ${data.satisfaction === 'Tidak Puas' ? 'selected' : ''}>😕 Tidak Puas</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-[10px] text-slate-500">${data.activity && data.satisfaction ? `Tercatat: ${escapeHTML(data.activity)} · ${escapeHTML(data.satisfaction)}` : 'Isi nama kegiatan dan hasil setelah waktu bermain.'}</p>
+                        <button type="button" onclick="saveHappyTime('${dayId}', '${taskId}')" ${locked ? 'disabled' : ''}
+                            class="shrink-0 px-3 py-2 rounded-lg bg-pink-600 hover:bg-pink-700 text-white text-[11px] font-bold disabled:opacity-40 disabled:cursor-not-allowed">
+                            <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan
+                        </button>
+                    </div>
+                </div>`;
+        }
+
+        function saveHappyTime(dayId, taskId) {
+            const task = TASK_TEMPLATE.find(t => t.id === taskId && t.category === 'rekreasi');
+            if (!task || isTaskLocked(dayId, task)) {
+                showToast(`Happy Time hanya dapat diisi pada ${task?.time || 'waktu yang dijadwalkan'}.`, 'fa-lock');
+                renderChecklist();
+                return;
+            }
+            const activity = (document.getElementById(`happyActivityInput-${taskId}`)?.value || '').trim();
+            const satisfaction = document.getElementById(`happySatisfactionSelect-${taskId}`)?.value || '';
+            if (!activity) return showToast('Nama kegiatan perlu diisi.', 'fa-circle-exclamation');
+            if (!satisfaction) return showToast('Pilih hasil Puas atau Tidak Puas.', 'fa-circle-exclamation');
+
+            const active = getActiveParticipant();
+            if (!active.happyTime) active.happyTime = {};
+            const existing = active.happyTime[dayId] || {};
+            // Jika ada format lama (slot sore), pertahankan datanya saat migrasi.
+            const slots = (existing.activity || existing.satisfaction) ? { t11: existing } : { ...existing };
+            slots[taskId] = { activity, satisfaction, savedAt: new Date().toISOString() };
+            active.happyTime[dayId] = slots;
+            if (!active.checks[dayId]) active.checks[dayId] = {};
+            active.checks[dayId][taskId] = true;
+            saveState();
+            playChime('check');
+            showToast('Catatan Happy Time berhasil disimpan.');
+            renderChecklist();
+            updateDashboard();
+        }
+
         function renderCategoryFilterBar() {
             const bar = document.getElementById('categoryFilterBar');
             if (!bar) return;
@@ -1168,7 +1244,8 @@
                 { id: 'ibadah', label: 'Ibadah' },
                 { id: 'hafalan', label: 'Hafalan' },
                 { id: 'adab', label: 'Adab & Mandiri' },
-                { id: 'ilmu', label: 'Ilmu Syar\'i' }
+                { id: 'ilmu', label: 'Ilmu Syar\'i' },
+                { id: 'rekreasi', label: 'Happy Time' }
             ];
             bar.innerHTML = filters.map(f => `
                 <button type="button" onclick="setFilter('${f.id}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
@@ -1220,6 +1297,10 @@
             if (!active.checks[activeDay]) active.checks[activeDay] = {};
             let unlockedCount = 0;
             TASK_TEMPLATE.filter(t => t.session === sessionName).forEach(t => {
+                if (t.category === 'rekreasi') {
+                    const happyData = getHappyTimeData(active, activeDay, t.id);
+                    if (!(happyData.activity && happyData.satisfaction)) return;
+                }
                 if (!isTaskLocked(activeDay, t)) {
                     active.checks[activeDay][t.id] = true;
                     unlockedCount++;
@@ -1299,7 +1380,9 @@
         }
 
         function toggleTask(dayId, taskId) {
-            const task = TASK_TEMPLATE.find(t => t.id === taskId); if (!task || isTaskLocked(dayId, task)) return showToast('Checklist hanya aktif pada rentang waktu yang ditentukan.', 'fa-lock');
+            const task = TASK_TEMPLATE.find(t => t.id === taskId);
+            if (task && task.category === 'rekreasi') return showToast('Simpan nama kegiatan dan hasil Happy Time melalui kolom khusus.', 'fa-circle-info');
+            if (!task || isTaskLocked(dayId, task)) return showToast('Checklist hanya aktif pada rentang waktu yang ditentukan.', 'fa-lock');
             const active = getActiveParticipant();
             if (!active.checks[dayId]) active.checks[dayId] = {};
             if (!active.checks[dayId][taskId] && task && isTaskLocked(dayId, task)) {
