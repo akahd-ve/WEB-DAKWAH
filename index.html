@@ -4,12 +4,39 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SANTRI EXPRESS — Liburan Bermakna & Tetap Istiqomah</title>
+    <style>
+        @media (max-width: 640px) {
+            body { font-size: 13px; }
+            main { padding-left: 10px !important; padding-right: 10px !important; }
+            #view-checklist { gap: 10px !important; }
+            #view-checklist > .rounded-2xl { border-radius: 16px; }
+            #view-checklist .bg-emerald-900.rounded-2xl { padding: 13px !important; gap: 10px !important; }
+            #checklistContainer > div { padding: 11px !important; border-radius: 15px; }
+            #checklistContainer label > div { padding: 10px !important; gap: 9px !important; }
+            #checklistContainer .task-title { font-size: 12px; line-height: 1.35; }
+            #checklistContainer .text-\\[11px\\] { font-size: 10px; }
+            #checklistContainer .w-8.h-8 { display: none !important; }
+            #daySelector button { min-width: 48px; }
+            #quranDailyTracker { padding: 13px !important; }
+            #categoryFilterBar button { padding: 7px 11px !important; }
+            .m-nav-btn { min-width: 0; }
+        }
+        .task-checkbox:checked + div .check-circle { background: #059669; border-color: #059669; color: white; transform: scale(1.06); }
+        #checklistContainer > div { animation: taskRise .28s ease both; }
+        #checklistContainer > div:nth-child(2) { animation-delay: .04s; }
+        #checklistContainer > div:nth-child(3) { animation-delay: .08s; }
+        #checklistContainer > div:nth-child(4) { animation-delay: .12s; }
+        @keyframes taskRise { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+        @media (prefers-reduced-motion: reduce) { #checklistContainer > div { animation: none; } }
+    </style>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Chart.js untuk Grafik KPI -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti untuk Efek Perayaan Interaktif -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <!-- Google Fonts: Plus Jakarta Sans -->
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     
@@ -39,6 +66,11 @@
                 }
             }
         }
+        // Segarkan status kunci otomatis ketika batas waktu tercapai, tanpa perlu reload.
+        setInterval(() => {
+            const view = document.getElementById('view-checklist');
+            if (view && !view.classList.contains('hidden')) renderChecklist();
+        }, 30000);
     </script>
     <style>
         /* Kustomisasi scrollbar halus */
@@ -61,40 +93,55 @@
             background-color: #ecfdf5;
             border-color: #10b981;
         }
+        .task-checkbox:checked + div .check-circle {
+            background-color: #10b981;
+            border-color: #10b981;
+            color: #ffffff;
+            transform: scale(1.08);
+        }
         .task-checkbox:checked + div .task-title {
             text-decoration: line-through;
             color: #64748b;
         }
-        .task-checkbox:checked + div .check-circle {
-            background-color: #10b981;
-            border-color: #10b981;
-            color: white;
+        .pop-anim { animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        @keyframes popIn {
+            0% { transform: scale(0.92); }
+            100% { transform: scale(1); }
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased pb-24 md:pb-12">
+<body class="bg-slate-50 text-slate-800 font-sans antialiased pb-24 md:pb-10">
 
-    <!-- Toast Notification (Pengganti alert) -->
-    <div id="toast" class="fixed top-4 right-4 z-50 transform translate-x-full opacity-0 transition-all duration-300 pointer-events-none">
-        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium">
-            <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
-            <span id="toast-message">Pesan notifikasi</span>
-        </div>
+    <!-- Modal Login Admin -->
+    <div id="adminLoginModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[70] hidden items-center justify-center p-4">
+      <form id="adminLoginForm" class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 space-y-4">
+        <div><div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl"><i class="fa-solid fa-shield-halved"></i></div><h3 class="text-lg font-extrabold mt-3">Admin Login</h3><p class="text-xs text-slate-500">Masuk ke panel pengelolaan Santri Express.</p></div>
+        <input id="adminUser" autocomplete="username" required placeholder="User" class="w-full border rounded-xl px-3 py-2.5 text-sm">
+        <input id="adminPass" type="password" autocomplete="current-password" required placeholder="Password" class="w-full border rounded-xl px-3 py-2.5 text-sm">
+        <div class="flex gap-2"><button type="button" onclick="closeAdminLogin()" class="flex-1 border rounded-xl py-2 text-sm">Batal</button><button class="flex-1 bg-emerald-700 text-white rounded-xl py-2 text-sm font-bold">Masuk</button></div><p id="adminLoginError" class="text-xs text-rose-600"></p>
+      </form>
     </div>
 
-    <!-- Modal Edit Profil Santri -->
+    <!-- Toast Notifikasi -->
+    <div id="toast" class="fixed top-5 right-5 z-[60] bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 transform translate-x-full opacity-0 transition-all duration-300 pointer-events-none">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toast-message" class="text-xs font-semibold">Berhasil!</span>
+    </div>
+
+    <!-- Modal Edit Profil / Tambah Peserta Baru -->
     <div id="profileModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden fade-in">
             <div class="bg-emerald-800 p-6 text-white flex justify-between items-center">
                 <div>
-                    <h3 class="text-lg font-bold">Profil Santri</h3>
-                    <p class="text-emerald-200 text-xs mt-0.5">Sesuaikan identitas & target liburanmu</p>
+                    <h3 id="modalTitle" class="text-lg font-bold">Profil Santri</h3>
+                    <p class="text-emerald-200 text-xs mt-0.5">Sesuaikan identitas & target Al-Qur'an</p>
                 </div>
                 <button onclick="closeProfileModal()" class="text-emerald-200 hover:text-white p-2">
                     <i class="fa-solid fa-xmark text-xl"></i>
                 </button>
             </div>
             <form id="profileForm" class="p-6 space-y-4">
+                <input type="hidden" id="formMode" value="edit">
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Nama Lengkap Santri</label>
                     <input type="text" id="inputName" required placeholder="Contoh: Abdullah Al-Faruq"
@@ -103,18 +150,38 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Kelas / Marhalah</label>
-                        <input type="text" id="inputClass" required placeholder="Contoh: VIII SMP / 2 MTs"
+                        <input type="text" id="inputClass" required placeholder="Contoh: VIII SMP"
                             class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition text-sm">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Target Hafalan</label>
-                        <input type="text" id="inputTarget" required placeholder="Contoh: Juz 30 & 29"
+                        <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Label Target</label>
+                        <input type="text" id="inputTarget" required placeholder="Contoh: 2 Juz / 2 Pekan"
                             class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition text-sm">
+                    </div>
+                </div>
+                <!-- Pengaturan Database Al-Qur'an -->
+                <div class="bg-emerald-50 p-3.5 rounded-2xl border border-emerald-100 space-y-3">
+                    <div class="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
+                        <i class="fa-solid fa-book-quran text-amber-500"></i> Pengaturan Target Surat Al-Qur'an
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Pilih Surat Utama</label>
+                        <select id="inputSurah" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white text-sm outline-none focus:border-emerald-500"></select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Ayat Awal</label>
+                            <input type="number" id="inputAyatStart" min="1" value="1" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Target Akhir</label>
+                            <input type="number" id="inputAyatEnd" min="1" value="70" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white text-sm outline-none">
+                        </div>
                     </div>
                 </div>
                 <div class="pt-2 flex gap-3">
                     <button type="button" onclick="closeProfileModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold text-sm hover:bg-slate-50 transition">Batal</button>
-                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-semibold text-sm hover:bg-emerald-700 shadow-md shadow-emerald-600/20 transition">Simpan Profil</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-semibold text-sm hover:bg-emerald-700 shadow-md shadow-emerald-600/20 transition">Simpan</button>
                 </div>
             </form>
         </div>
@@ -152,6 +219,7 @@
                     <button onclick="switchTab('hafalan')" id="d-tab-hafalan" class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 text-emerald-100 hover:text-white">
                         <i class="fa-solid fa-mosque"></i> Metode Salaf
                     </button>
+                <button onclick="openAdminLogin(); switchTab('admin')" id="d-tab-admin" class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 text-emerald-100 hover:text-white"><i class="fa-solid fa-shield-halved"></i> Admin</button>
                 </nav>
             </div>
 
@@ -163,19 +231,24 @@
                     </div>
                     <div>
                         <p class="text-emerald-200 text-xs font-medium uppercase tracking-wider mb-0.5">Ahlan wa Sahlan,</p>
-                        <h2 id="displayName" class="text-lg sm:text-xl font-bold leading-tight">Abdullah Al-Faruq</h2>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h2 id="displayName" class="text-lg sm:text-xl font-bold leading-tight">Abdullah Al-Faruq</h2>
+                            <!-- Dropdown Switcher Multi-Peserta -->
+                            <select id="participantSwitcher" onchange="switchParticipant(this.value)" class="bg-emerald-950/60 border border-emerald-400/30 text-amber-300 text-xs font-bold px-2.5 py-1 rounded-lg outline-none cursor-pointer">
+                            </select>
+                        </div>
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-emerald-100">
                             <span><i class="fa-solid fa-graduation-cap text-amber-400 mr-1"></i> <span id="displayClass">Kelas VIII (2 MTs)</span></span>
-                            <span><i class="fa-solid fa-bullseye text-amber-400 mr-1"></i> Target: <span id="displayTarget">Juz 30 & 29</span></span>
+                            <span><i class="fa-solid fa-bullseye text-amber-400 mr-1"></i> Target: <span id="displayTarget">2 Juz / 2 Pekan</span></span>
                         </div>
                     </div>
                 </div>
-                <div class="flex items-center gap-2 self-end sm:self-center">
-                    <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-950/40 border border-emerald-400/20 text-xs font-medium text-emerald-100">
-                        <i class="fa-regular fa-calendar text-amber-400"></i> Mulai: Senin, 21 Des 2026
-                    </span>
-                    <button onclick="openProfileModal()" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-semibold transition flex items-center gap-2">
-                        <i class="fa-solid fa-pen-to-square"></i> Edit Profil
+                <div class="flex items-center gap-2 self-end sm:self-center flex-wrap">
+                    <button onclick="openProfileModal('add')" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                        <i class="fa-solid fa-user-plus"></i> Tambah Peserta
+                    </button>
+                    <button onclick="openProfileModal('edit')" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-semibold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-pen-to-square"></i> Edit Target
                     </button>
                 </div>
             </div>
@@ -309,6 +382,54 @@
                 </div>
             </div>
 
+            <!-- RESUME & LEADERBOARD SEMUA PESERTA (MULTI-SANTRI) -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                            <i class="fa-solid fa-users-line text-emerald-600"></i> Resume & Highlight Semua Peserta
+                        </h3>
+                        <p class="text-xs text-slate-500">Pantau semangat kebersamaan dan pencapaian seluruh santri selama liburan</p>
+                    </div>
+                    <button type="button" onclick="openProfileModal('add')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-user-plus"></i> Tambah Santri
+                    </button>
+                </div>
+
+                <!-- KPI Ringkasan Global Semua Santri -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <div class="text-[11px] font-bold text-slate-500 uppercase">Total Peserta</div>
+                        <div id="allTotalParticipants" class="text-xl font-extrabold text-slate-800 mt-1">0</div>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-100">
+                        <div class="text-[11px] font-bold text-emerald-700 uppercase">Rata-rata Konsistensi</div>
+                        <div id="allAvgConsistency" class="text-xl font-extrabold text-emerald-800 mt-1">0%</div>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-100">
+                        <div class="text-[11px] font-bold text-amber-700 uppercase">Total Ayat Terhafal</div>
+                        <div id="allTotalAyat" class="text-xl font-extrabold text-amber-800 mt-1">0 Ayat</div>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 text-emerald-950 shadow-sm">
+                        <div class="text-[11px] font-bold uppercase flex items-center gap-1"><i class="fa-solid fa-crown"></i> Highlight #1</div>
+                        <div id="allTopSantri" class="text-sm font-extrabold mt-1 truncate">-</div>
+                    </div>
+                </div>
+
+                <!-- Grafik Perbandingan & Daftar Peringkat -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-center">
+                    <div class="bg-slate-50/70 rounded-2xl p-4 border border-slate-100">
+                        <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">Grafik Perbandingan Konsistensi (%)</h4>
+                        <div class="relative h-56 w-full">
+                            <canvas id="allParticipantsChart"></canvas>
+                        </div>
+                    </div>
+                    <div id="allParticipantsHighlightList" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                        <!-- Kartu highlight masing-masing peserta diisi otomatis via JS -->
+                    </div>
+                </div>
+            </div>
+
             <!-- Quick Action Banner -->
             <div class="bg-gradient-to-r from-emerald-800 to-teal-700 rounded-2xl p-5 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-md">
                 <div class="flex items-center gap-4">
@@ -356,15 +477,59 @@
                         <div class="text-xs text-emerald-200">Progres Hari Ini</div>
                         <div id="dayProgressText" class="text-lg font-extrabold">0 / 0</div>
                     </div>
-                    <div class="w-12 h-12 rounded-full border-4 border-emerald-400/30 flex items-center justify-center font-bold text-sm" id="dayProgressCircle">
+                    <div class="w-12 h-12 rounded-full border-4 border-emerald-400/30 flex items-center justify-center font-bold text-sm transition-all duration-500" id="dayProgressCircle">
                         0%
                     </div>
                 </div>
             </div>
 
+            <!-- KARTU INTERAKTIF TARGET HAFALAN HARIAN (DATABASE QURAN) -->
+            <div id="quranDailyTracker" class="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-5 shadow-sm">
+                <!-- Diisi otomatis via JS berdasarkan Surat & Sisa Ayat -->
+            </div>
+
+            <!-- Filter Kategori Interaktif -->
+            <div id="categoryFilterBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+                <!-- Tombol filter diisi via JS -->
+            </div>
+
             <!-- Daftar Aktivitas Harian -->
             <div id="checklistContainer" class="space-y-3">
                 <!-- Daftar tugas dikelompokkan berdasarkan waktu (Pagi, Siang, Sore, Malam) -->
+            </div>
+
+            <!-- KARTU ASISTEN AI SANTRI EXPRESS (ONLINE) -->
+            <div id="aiAssistantCard" class="bg-gradient-to-br from-emerald-900 to-teal-900 text-white rounded-2xl p-5 shadow-md space-y-3">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-400 text-emerald-950 flex items-center justify-center text-lg shadow-sm">
+                            <i class="fa-solid fa-robot"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                                Tanya AI Santri Express <span class="px-2 py-0.5 rounded-full bg-emerald-500/30 text-emerald-200 text-[10px] font-semibold">Online</span>
+                            </h4>
+                            <p class="text-[11px] text-emerald-200">Tanyakan adab, tips menghafal Al-Qur'an, atau motivasi liburan islami</p>
+                        </div>
+                    </div>
+                </div>
+                <div id="aiChatHistory" class="bg-black/20 rounded-xl p-3 max-h-48 overflow-y-auto space-y-2 text-xs">
+                    <div class="bg-white/10 rounded-xl p-2.5 text-emerald-50">
+                        <strong class="text-amber-300">Asisten:</strong> Ahlan wa sahlan! Ada yang ingin ditanyakan tentang hafalan Al-Qur'an, adab di rumah, atau cara mengejar jadwal hari ini?
+                    </div>
+                </div>
+                <form onsubmit="askSantriAI(event)" class="flex gap-2">
+                    <input id="aiQuestionInput" type="text" required placeholder="Contoh: Bagaimana cara mengejar hafalan yang terlewat pagi ini?"
+                        class="flex-1 px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-emerald-200/70 focus:outline-none focus:border-amber-400 text-xs">
+                    <button id="aiSendBtn" type="submit" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 font-bold text-xs transition shrink-0 flex items-center gap-1.5">
+                        <i class="fa-solid fa-paper-plane"></i> Kirim
+                    </button>
+                </form>
+            </div>
+
+            <!-- Kartu Refleksi Harian & Mood Tracker -->
+            <div id="dailyReflectionCard" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 space-y-4">
+                <!-- Diisi otomatis via JS -->
             </div>
 
         </section>
@@ -460,6 +625,24 @@
 
         </section>
 
+        <!-- TAB ADMIN / SUPER USER -->
+        <section id="view-admin" class="space-y-5 hidden fade-in">
+            <div class="bg-slate-900 text-white rounded-2xl p-5 sm:p-6">
+                <div class="flex flex-wrap justify-between gap-3 items-center">
+                    <div><div class="text-emerald-300 text-xs font-bold uppercase tracking-wider">Control Center</div><h2 class="text-xl font-extrabold mt-1">Super User & Data Management</h2><p class="text-slate-300 text-xs mt-1">Kelola checkpoint, histori perubahan, dan pertukaran data CSV.</p></div>
+                    <div class="text-right"><div class="text-xs text-slate-400">Sesi aktif</div><div id="adminSessionLabel" class="font-bold text-emerald-300">Belum login</div><button onclick="adminLogout()" class="text-xs text-rose-300 underline mt-1">Keluar</button></div>
+                </div>
+            </div>
+            <div id="adminLocked" class="bg-white rounded-2xl border border-amber-200 p-6 text-center"><i class="fa-solid fa-lock text-3xl text-amber-500"></i><h3 class="font-bold mt-3">Akses terbatas</h3><p class="text-sm text-slate-500 mt-1">Login sebagai admin untuk membuka seluruh kemampuan pengelolaan.</p><button onclick="openAdminLogin()" class="mt-4 px-5 py-2.5 rounded-xl bg-emerald-700 text-white text-sm font-bold">Login Admin</button></div>
+            <div id="adminWorkspace" class="hidden space-y-4">
+                <div class="grid md:grid-cols-2 gap-4">
+                    <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm space-y-3"><h3 class="font-extrabold"><i class="fa-solid fa-clock-rotate-left text-emerald-600 mr-2"></i>Checkpoint & Rollback</h3><p class="text-xs text-slate-500">Checkpoint otomatis dibuat sebelum data disimpan. Pilih versi untuk memulihkan data.</p><select id="checkpointSelect" class="w-full border rounded-xl p-2.5 text-sm"></select><button onclick="rollbackCheckpoint()" class="w-full rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm py-2.5">Rollback ke Checkpoint</button><div id="checkpointInfo" class="text-[11px] text-slate-500"></div></div>
+                    <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm space-y-3"><h3 class="font-extrabold"><i class="fa-solid fa-file-csv text-emerald-600 mr-2"></i>Data CSV</h3><p class="text-xs text-slate-500">Ekspor seluruh peserta beserta profil, target, progres, cekpoint, tikrar, dan refleksi.</p><button onclick="downloadDataCSV()" class="w-full rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm py-2.5"><i class="fa-solid fa-download mr-2"></i>Download All Data (.csv)</button><label class="block text-xs font-bold text-slate-600">Push Data / Import CSV sebagai pembaruan seluruh data<input id="csvUpload" type="file" accept=".csv,text/csv" class="block w-full mt-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-2 file:font-bold file:text-emerald-700"></label><button onclick="pushCSVData()" class="w-full rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm py-2.5"><i class="fa-solid fa-cloud-arrow-up mr-2"></i>Push & Replace All Data</button><p class="text-[10px] text-rose-600">Import mengganti seluruh database lokal setelah konfirmasi. Ekspor backup terlebih dahulu.</p></div>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm"><div class="flex justify-between items-center gap-2"><h3 class="font-extrabold"><i class="fa-solid fa-list-ul text-emerald-600 mr-2"></i>Log History</h3><button onclick="downloadLogCSV()" class="text-xs font-bold text-emerald-700">Unduh Log CSV</button></div><div id="adminLogList" class="mt-3 space-y-2 max-h-80 overflow-auto text-xs"></div></div>
+            </div>
+        </section>
+
     </main>
 
     <!-- Bottom Navigation Bar (Khusus Mobile) -->
@@ -473,6 +656,9 @@
                 <i class="fa-solid fa-list-check text-lg"></i>
                 <span class="text-[10px] font-bold">Cekpoint</span>
             </button>
+            <button onclick="openAdminLogin(); switchTab('admin')" id="m-tab-admin" class="m-nav-btn flex flex-col items-center gap-1 p-2 text-slate-400">
+                <i class="fa-solid fa-shield-halved text-lg"></i><span class="text-[10px] font-bold">Admin</span>
+            </button>
             <button onclick="switchTab('hafalan')" id="m-tab-hafalan" class="m-nav-btn flex flex-col items-center gap-1 p-2 text-slate-400">
                 <i class="fa-solid fa-mosque text-lg"></i>
                 <span class="text-[10px] font-bold">Metode</span>
@@ -483,8 +669,17 @@
     <!-- JavaScript Logic -->
     <script>
         // ==========================================
-        // 1. DATA & KONFIGURASI RUNDOWN
+        // 1. DATABASE SURAT AL-QUR'AN & KONFIGURASI
         // ==========================================
+        const QURAN_DB = [
+            { id: 'baqarah', name: 'QS. Al-Baqarah', totalAyat: 286 },
+            { id: 'aliimran', name: 'QS. Ali \'Imran', totalAyat: 200 },
+            { id: 'mulk', name: 'QS. Al-Mulk (Juz 29)', totalAyat: 30 },
+            { id: 'qalam', name: 'QS. Al-Qalam (Juz 29)', totalAyat: 52 },
+            { id: 'naba', name: 'QS. An-Naba\' (Juz 30)', totalAyat: 40 },
+            { id: 'naziat', name: 'QS. An-Nazi\'at (Juz 30)', totalAyat: 46 }
+        ];
+
         const DAYS = [
             { id: 'senin', label: 'Senin', date: '21 Des 2026' },
             { id: 'selasa', label: 'Selasa', date: '22 Des 2026' },
@@ -497,16 +692,16 @@
 
         // Kategori: ibadah, hafalan, adab, ilmu
         const TASK_TEMPLATE = [
-            { id: 't1', session: 'Pagi Berkah', time: '04:30 - 06:00', title: 'Shalat Subuh Berjamaah & Dzikir Pagi', category: 'ibadah', icon: 'fa-mosque' },
-            { id: 't2', session: 'Pagi Berkah', time: '06:00 - 06:30', title: 'Tikrar & Muraja\'ah Hafalan (3x - 5x)', category: 'hafalan', icon: 'fa-book-quran' },
-            { id: 't3', session: 'Pagi Berkah', time: '07:00 - 08:30', title: 'Rapikan Kamar & Bantu Orang Tua', category: 'adab', icon: 'fa-broom' },
-            { id: 't4', session: 'Siang Produktif', time: '09:00 - 11:00', title: 'Shalat Dhuha & Baca Hafalan di Shalat', category: 'hafalan', icon: 'fa-sun' },
-            { id: 't5', session: 'Siang Produktif', time: '12:00 - 13:00', title: 'Shalat Dzuhur & Qailulah (Istirahat Siang)', category: 'ibadah', icon: 'fa-cloud-sun' },
-            { id: 't6', session: 'Sore Santai', time: '15:30 - 16:30', title: 'Shalat Ashar & Dzikir Petang', category: 'ibadah', icon: 'fa-wind' },
-            { id: 't7', session: 'Sore Santai', time: '16:30 - 17:30', title: 'Tasmi\' Santai / Sima\'an Audio Murottal', category: 'hafalan', icon: 'fa-headphones' },
-            { id: 't8', session: 'Malam Bermakna', time: '18:00 - 19:30', title: 'Maghrib, Isya & Mengobrol Hangat dgn Keluarga', category: 'adab', icon: 'fa-people-roof' },
-            { id: 't9', session: 'Malam Bermakna', time: '20:00 - 20:30', title: 'Kajian Ringkas / Baca Buku Islam (15-20 mnt)', category: 'ilmu', icon: 'fa-book-open' },
-            { id: 't10', session: 'Malam Bermakna', time: '21:00', title: 'Dzikir Sebelum Tidur & Istirahat Tepat Waktu', category: 'ibadah', icon: 'fa-moon' }
+            { id: 't1', session: 'Pagi Berkah', time: '04:30 - 06:00', endHour: 6.5, title: 'Shalat Subuh Berjamaah & Dzikir Pagi', category: 'ibadah', icon: 'fa-mosque', tip: 'Dua rakaat fajar lebih baik dari dunia dan seisinya.' },
+            { id: 't2', session: 'Pagi Berkah', time: '06:00 - 06:30', endHour: 24, title: 'Tikrar & Muraja\'ah Hafalan Pagi (Fleksibel)', category: 'hafalan', icon: 'fa-book-quran', tip: 'Terlewat pagi? Bisa dikejar di waktu siang, sore, atau malam.' },
+            { id: 't3', session: 'Pagi Berkah', time: '07:00 - 08:30', endHour: 10, title: 'Rapikan Kamar & Bantu Orang Tua', category: 'adab', icon: 'fa-broom', tip: 'Birrul walidain dan kemandirian adalah ciri santri teladan.' },
+            { id: 't4', session: 'Siang Produktif', time: '09:00 - 11:00', endHour: 24, title: 'Shalat Dhuha & Kejar Hafalan Siang', category: 'hafalan', icon: 'fa-sun', tip: 'Membawa hafalan dalam shalat sunnah sangat menguatkan ingatan.' },
+            { id: 't5', session: 'Siang Produktif', time: '12:00 - 13:00', endHour: 15, title: 'Shalat Dzuhur & Qailulah (Istirahat Siang)', category: 'ibadah', icon: 'fa-cloud-sun', tip: 'Qailulah membantu tubuh segar untuk muraja\'ah sore.' },
+            { id: 't6', session: 'Sore Santai', time: '15:30 - 16:30', endHour: 18, title: 'Shalat Ashar & Dzikir Petang', category: 'ibadah', icon: 'fa-wind', tip: 'Dzikir petang menjadi perisai diri hingga pagi hari.' },
+            { id: 't7', session: 'Sore Santai', time: '16:30 - 17:30', endHour: 24, title: 'Tasmi\' Santai / Kejar Hafalan Sore', category: 'hafalan', icon: 'fa-headphones', tip: 'Minta Ayah/Ibu menyimak bacaanmu atau dengarkan murottal.' },
+            { id: 't8', session: 'Malam Bermakna', time: '18:00 - 19:30', endHour: 21, title: 'Maghrib, Isya & Mengobrol Hangat dgn Keluarga', category: 'adab', icon: 'fa-people-roof', tip: 'Hangatkan suasana rumah dengan adab dan senyuman.' },
+            { id: 't9', session: 'Malam Bermakna', time: '20:00 - 20:30', endHour: 23, title: 'Kajian Ringkas / Baca Buku Islam (15-20 mnt)', category: 'ilmu', icon: 'fa-book-open', tip: 'Sedikit ilmu yang rutin lebih berkah daripada banyak tapi putus.' },
+            { id: 't10', session: 'Malam Bermakna', time: '21:00', endHour: 24, title: 'Dzikir Sebelum Tidur & Istirahat Tepat Waktu', category: 'ibadah', icon: 'fa-moon', tip: 'Bangun pagi lebih mudah bila tidur lebih awal.' }
         ];
 
         const CATEGORY_META = {
@@ -517,91 +712,158 @@
         };
 
         // ==========================================
-        // 2. STATE & LOCAL STORAGE
+        // 2. STATE MULTI-PESERTA & LOCAL STORAGE
         // ==========================================
-        const STORAGE_KEY = 'santri_express_v1';
+        const STORAGE_KEY = 'santri_express_v2_multi';
         let activeDay = 'senin';
+        let activeFilter = 'all';
         let weeklyChartInstance = null;
         let categoryChartInstance = null;
+        let allParticipantsChartInstance = null;
 
         let appState = loadState();
 
         function loadState() {
-            const saved = localStorage.getItem(STORAGE_KEY);
-            if (saved) {
-                try { return JSON.parse(saved); } catch (e) {}
-            }
-            // Data default awal
-            const checks = {};
-            DAYS.forEach(d => { checks[d.id] = {}; });
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.participants) && parsed.participants.length > 0) {
+                        return parsed;
+                    }
+                }
+            } catch (e) {}
             return {
-                profile: {
-                    name: 'Abdullah Al-Faruq',
-                    className: 'Kelas VIII (2 MTs)',
-                    target: 'Juz 30 & 29'
-                },
-                checks: checks
+                activeId: 'p1',
+                participants: [
+                    {
+                        id: 'p1',
+                        profile: {
+                            name: 'Abdullah Al-Faruq',
+                            className: 'Kelas VIII (2 MTs)',
+                            targetLabel: '2 Juz / 2 Pekan',
+                            surahId: 'baqarah',
+                            ayatStart: 1,
+                            ayatEnd: 70
+                        },
+                        quranProgress: 0,
+                        checks: {},
+                        tikrar: {},
+                        reflections: {}
+                    }
+                ]
             };
         }
 
+        const ADMIN_USER = 'sanpers2026';
+        const ADMIN_PASS = 'ahlanwasahlan';
+        const ADMIN_SESSION_KEY = 'santri_express_admin_session';
+        const CHECKPOINT_KEY = 'santri_express_checkpoints_v1';
+        const LOG_KEY = 'santri_express_audit_v1';
+        let adminLoggedIn = sessionStorage.getItem(ADMIN_SESSION_KEY) === '1';
+        let skipCheckpoint = false;
+        function readArray(key) { try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch(e) { return []; } }
+        function addAdminLog(action, detail) { const logs = readArray(LOG_KEY); logs.unshift({time:new Date().toISOString(), user:adminLoggedIn?ADMIN_USER:'santri', action, detail}); localStorage.setItem(LOG_KEY, JSON.stringify(logs.slice(0,500))); }
         function saveState() {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            try {
+                const previous = localStorage.getItem(STORAGE_KEY);
+                if (previous && !skipCheckpoint) { const cps=readArray(CHECKPOINT_KEY); cps.unshift({id:'cp_'+Date.now(),time:new Date().toISOString(),data:JSON.parse(previous)}); localStorage.setItem(CHECKPOINT_KEY,JSON.stringify(cps.slice(0,40))); }
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                addAdminLog('SAVE', 'Data aplikasi diperbarui');
+            } catch (e) { console.warn('Gagal menyimpan data/checkpoint',e); }
+        }
+        function requireAdmin() { if (adminLoggedIn) return true; showToast('Login admin diperlukan untuk tindakan ini','fa-lock'); openAdminLogin(); return false; }
+        function openAdminLogin(){ const m=document.getElementById('adminLoginModal'); m.classList.remove('hidden');m.classList.add('flex');document.getElementById('adminLoginError').textContent=''; }
+        function closeAdminLogin(){const m=document.getElementById('adminLoginModal');m.classList.add('hidden');m.classList.remove('flex');}
+        document.getElementById('adminLoginForm').addEventListener('submit',e=>{e.preventDefault();const u=document.getElementById('adminUser').value.trim(),p=document.getElementById('adminPass').value;if(u===ADMIN_USER&&p===ADMIN_PASS){adminLoggedIn=true;sessionStorage.setItem(ADMIN_SESSION_KEY,'1');addAdminLog('LOGIN','Admin berhasil masuk');closeAdminLogin();switchTab('admin');renderAdminPanel();showToast('Login admin berhasil');}else{document.getElementById('adminLoginError').textContent='User atau password tidak sesuai.';}});
+        function adminLogout(){if(adminLoggedIn)addAdminLog('LOGOUT','Admin keluar');adminLoggedIn=false;sessionStorage.removeItem(ADMIN_SESSION_KEY);renderAdminPanel();showToast('Sesi admin ditutup');}
+        function renderAdminPanel(){document.getElementById('adminLocked').classList.toggle('hidden',adminLoggedIn);document.getElementById('adminWorkspace').classList.toggle('hidden',!adminLoggedIn);document.getElementById('adminSessionLabel').textContent=adminLoggedIn?ADMIN_USER:'Belum login';if(!adminLoggedIn)return;const cps=readArray(CHECKPOINT_KEY),sel=document.getElementById('checkpointSelect');sel.innerHTML=cps.length?cps.map((c,i)=>`<option value="${c.id}">${new Date(c.time).toLocaleString('id-ID')} — ${c.data.participants?.length||0} peserta</option>`).join(''):'<option value="">Belum ada checkpoint</option>';document.getElementById('checkpointInfo').textContent=`Tersedia ${cps.length} checkpoint (maksimal 40).`;const logs=readArray(LOG_KEY);document.getElementById('adminLogList').innerHTML=logs.length?logs.slice(0,100).map(l=>`<div class="border-b border-slate-100 pb-2"><div class="flex justify-between gap-2"><b>${escapeHTML(l.action)}</b><span class="text-slate-400">${new Date(l.time).toLocaleString('id-ID')}</span></div><div class="text-slate-500">${escapeHTML(l.user)} · ${escapeHTML(l.detail)}</div></div>`).join(''):'<p class="text-slate-400">Belum ada histori.</p>'; }
+        function escapeHTML(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+        function rollbackCheckpoint(){if(!requireAdmin())return;const id=document.getElementById('checkpointSelect').value,c=readArray(CHECKPOINT_KEY).find(x=>x.id===id);if(!c)return showToast('Checkpoint tidak ditemukan','fa-circle-exclamation');if(!confirm('Pulihkan seluruh data ke checkpoint terpilih? Data saat ini akan disimpan sebagai checkpoint terlebih dahulu.'))return;const current=localStorage.getItem(STORAGE_KEY);if(current){const cps=readArray(CHECKPOINT_KEY);cps.unshift({id:'cp_'+Date.now(),time:new Date().toISOString(),data:JSON.parse(current)});localStorage.setItem(CHECKPOINT_KEY,JSON.stringify(cps.slice(0,40)));}appState=c.data;skipCheckpoint=true;localStorage.setItem(STORAGE_KEY,JSON.stringify(appState));skipCheckpoint=false;addAdminLog('ROLLBACK',`Pemulihan ke ${new Date(c.time).toLocaleString('id-ID')}`);renderProfile();updateDashboard();renderChecklist();renderAdminPanel();showToast('Rollback berhasil');}
+        function csvCell(v){const x=String(v??'');return '"'+x.replace(/"/g,'""')+'"';}
+        function downloadBlob(content,name,type){const blob=new Blob([content],{type});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href);}
+        function downloadDataCSV(){if(!requireAdmin())return;const rows=[['schema_version','activeId','participant_id','name','className','targetLabel','surahId','ayatStart','ayatEnd','quranProgress','checks_json','tikrar_json','reflections_json']];appState.participants.forEach(p=>rows.push(['1',appState.activeId,p.id,p.profile.name,p.profile.className,p.profile.targetLabel,p.profile.surahId,p.profile.ayatStart,p.profile.ayatEnd,p.quranProgress,JSON.stringify(p.checks||{}),JSON.stringify(p.tikrar||{}),JSON.stringify(p.reflections||{})]));downloadBlob('﻿'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'santri_express_all_data.csv','text/csv;charset=utf-8');addAdminLog('EXPORT_CSV',`${appState.participants.length} peserta diekspor`);renderAdminPanel();}
+        function parseCSV(text){const out=[];let row=[],cell='',q=false;for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c==='"'&&q&&n==='"'){cell+='"';i++;}else if(c==='"')q=!q;else if(c===','&&!q){row.push(cell);cell='';}else if((c==='\n'||c==='\r')&&!q){if(c==='\r'&&n==='\n')i++;row.push(cell);if(row.some(x=>x!==''))out.push(row);row=[];cell='';}else cell+=c;}row.push(cell);if(row.some(x=>x!==''))out.push(row);return out;}
+        async function pushCSVData(){if(!requireAdmin())return;const f=document.getElementById('csvUpload').files[0];if(!f)return showToast('Pilih file CSV terlebih dahulu','fa-circle-exclamation');if(!confirm('Push Data akan MENGGANTI seluruh data peserta saat ini. Lanjutkan?'))return;try{const rows=parseCSV(await f.text());const headers=rows.shift();const ix=Object.fromEntries(headers.map((h,i)=>[h,i]));const required=['participant_id','name','className','targetLabel','surahId','ayatStart','ayatEnd','quranProgress','checks_json','tikrar_json','reflections_json'];if(required.some(k=>ix[k]===undefined))throw Error('Mapping kolom CSV tidak sesuai template ekspor Santri Express.');const participants=rows.map(r=>({id:r[ix.participant_id]||('p'+Date.now()+Math.random()),profile:{name:r[ix.name],className:r[ix.className],targetLabel:r[ix.targetLabel],surahId:r[ix.surahId],ayatStart:Number(r[ix.ayatStart])||1,ayatEnd:Number(r[ix.ayatEnd])||1},quranProgress:Number(r[ix.quranProgress])||0,checks:JSON.parse(r[ix.checks_json]||'{}'),tikrar:JSON.parse(r[ix.tikrar_json]||'{}'),reflections:JSON.parse(r[ix.reflections_json]||'{}')}));if(!participants.length)throw Error('CSV tidak memiliki data peserta.');const backup=JSON.stringify(appState);const cps=readArray(CHECKPOINT_KEY);cps.unshift({id:'cp_'+Date.now(),time:new Date().toISOString(),data:JSON.parse(backup)});localStorage.setItem(CHECKPOINT_KEY,JSON.stringify(cps.slice(0,40)));appState={activeId:rows[0][ix.activeId]||participants[0].id,participants};if(!participants.some(p=>p.id===appState.activeId))appState.activeId=participants[0].id;localStorage.setItem(STORAGE_KEY,JSON.stringify(appState));addAdminLog('IMPORT_CSV',`${participants.length} peserta diimpor; database diganti`);renderProfile();updateDashboard();renderChecklist();renderAdminPanel();showToast('Push Data berhasil');}catch(err){showToast('Import gagal: '+err.message,'fa-circle-exclamation');}}
+        function downloadLogCSV(){if(!requireAdmin())return;const rows=[['time','user','action','detail'],...readArray(LOG_KEY).map(l=>[l.time,l.user,l.action,l.detail])];downloadBlob('﻿'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'santri_express_log_history.csv','text/csv;charset=utf-8');}
+        
+
+        function getActiveParticipant() {
+            return appState.participants.find(p => p.id === appState.activeId) || appState.participants[0];
         }
 
-        // ==========================================
-        // 3. NAVIGASI TAB
-        // ==========================================
-        function switchTab(tabName) {
-            ['dashboard', 'checklist', 'hafalan'].forEach(t => {
-                document.getElementById(`view-${t}`).classList.add('hidden');
-                
-                // Desktop button styling
-                const dBtn = document.getElementById(`d-tab-${t}`);
-                if (t === tabName) {
-                    dBtn.className = 'nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-white text-emerald-900 shadow-sm';
-                } else {
-                    dBtn.className = 'nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 text-emerald-100 hover:text-white';
-                }
+        function switchParticipant(id) {
+            appState.activeId = id;
+            saveState();
+            renderProfile();
+            updateDashboard();
+            renderChecklist();
+            showToast(`Beralih ke profil ${getActiveParticipant().profile.name}`);
+        }
 
-                // Mobile button styling
+        function switchTab(tabName) {
+            ['dashboard', 'checklist', 'hafalan', 'admin'].forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const dBtn = document.getElementById(`d-tab-${t}`);
                 const mBtn = document.getElementById(`m-tab-${t}`);
-                if (t === tabName) {
-                    mBtn.className = 'm-nav-btn flex flex-col items-center gap-1 p-2 text-emerald-700';
-                } else {
-                    mBtn.className = 'm-nav-btn flex flex-col items-center gap-1 p-2 text-slate-400';
+                const adminBtn = document.getElementById('d-tab-admin');
+                if (adminBtn) adminBtn.className = tabName === 'admin' ? 'nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-white text-emerald-900 shadow-sm' : 'nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 text-emerald-100 hover:text-white';
+                if (view) view.classList.toggle('hidden', t !== tabName);
+                if (dBtn) {
+                    if (t === tabName) {
+                        dBtn.className = 'nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-white text-emerald-900 shadow-sm';
+                    } else {
+                        dBtn.className = 'nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 text-emerald-100 hover:text-white';
+                    }
+                }
+                if (mBtn) {
+                    mBtn.className = `m-nav-btn flex flex-col items-center gap-1 p-2 ${t === tabName ? 'text-emerald-700' : 'text-slate-400'}`;
                 }
             });
-
-            document.getElementById(`view-${tabName}`).classList.remove('hidden');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-
-            if (tabName === 'dashboard') {
-                updateDashboard();
-            } else if (tabName === 'checklist') {
-                renderChecklist();
-            }
+            if (tabName === 'dashboard') updateDashboard();
+            if (tabName === 'checklist') renderChecklist();
+            if (tabName === 'admin') renderAdminPanel();
         }
 
-        // ==========================================
-        // 4. PROFIL SANTRI & MODAL
-        // ==========================================
         function renderProfile() {
-            const p = appState.profile;
+            const active = getActiveParticipant();
+            const p = active.profile;
+            const initials = p.name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'S';
+            document.getElementById('profileInitials').textContent = initials;
             document.getElementById('displayName').textContent = p.name;
             document.getElementById('displayClass').textContent = p.className;
-            document.getElementById('displayTarget').textContent = p.target;
+            document.getElementById('displayTarget').textContent = p.targetLabel;
 
-            // Buat inisial nama
-            const parts = p.name.trim().split(' ');
-            let initials = parts[0] ? parts[0][0] : 'S';
-            if (parts.length > 1) initials += parts[1][0];
-            document.getElementById('profileInitials').textContent = initials.toUpperCase();
+            const switcher = document.getElementById('participantSwitcher');
+            switcher.innerHTML = appState.participants.map(pt =>
+                `<option value="${pt.id}" ${pt.id === active.id ? 'selected' : ''}>${pt.profile.name}</option>`
+            ).join('');
         }
 
-        function openProfileModal() {
-            document.getElementById('inputName').value = appState.profile.name;
-            document.getElementById('inputClass').value = appState.profile.className;
-            document.getElementById('inputTarget').value = appState.profile.target;
+        function openProfileModal(mode = 'edit') {
+            if (!requireAdmin()) return;
+            document.getElementById('formMode').value = mode;
+            const surahSelect = document.getElementById('inputSurah');
+            surahSelect.innerHTML = QURAN_DB.map(s => `<option value="${s.id}">${s.name} (${s.totalAyat} ayat)</option>`).join('');
+
+            if (mode === 'edit') {
+                const p = getActiveParticipant().profile;
+                document.getElementById('modalTitle').textContent = 'Edit Profil & Target';
+                document.getElementById('inputName').value = p.name;
+                document.getElementById('inputClass').value = p.className;
+                document.getElementById('inputTarget').value = p.targetLabel;
+                document.getElementById('inputSurah').value = p.surahId;
+                document.getElementById('inputAyatStart').value = p.ayatStart;
+                document.getElementById('inputAyatEnd').value = p.ayatEnd;
+            } else {
+                document.getElementById('modalTitle').textContent = 'Tambah Peserta Baru';
+                document.getElementById('inputName').value = '';
+                document.getElementById('inputClass').value = '';
+                document.getElementById('inputTarget').value = '1 Juz / 2 Pekan';
+                document.getElementById('inputSurah').value = 'naba';
+                document.getElementById('inputAyatStart').value = 1;
+                document.getElementById('inputAyatEnd').value = 40;
+            }
             const modal = document.getElementById('profileModal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -615,51 +877,193 @@
 
         document.getElementById('profileForm').addEventListener('submit', function(e) {
             e.preventDefault();
-            appState.profile.name = document.getElementById('inputName').value.trim();
-            appState.profile.className = document.getElementById('inputClass').value.trim();
-            appState.profile.target = document.getElementById('inputTarget').value.trim();
+            const mode = document.getElementById('formMode').value;
+            const profileData = {
+                name: document.getElementById('inputName').value.trim(),
+                className: document.getElementById('inputClass').value.trim(),
+                targetLabel: document.getElementById('inputTarget').value.trim(),
+                surahId: document.getElementById('inputSurah').value,
+                ayatStart: Math.max(1, parseInt(document.getElementById('inputAyatStart').value, 10) || 1),
+                ayatEnd: Math.max(1, parseInt(document.getElementById('inputAyatEnd').value, 10) || 10)
+            };
+            if (profileData.ayatEnd < profileData.ayatStart) {
+                profileData.ayatEnd = profileData.ayatStart;
+            }
+            if (mode === 'edit') {
+                getActiveParticipant().profile = profileData;
+                showToast('Profil & target berhasil diperbarui!');
+            } else {
+                const newId = 'p' + Date.now();
+                appState.participants.push({
+                    id: newId,
+                    profile: profileData,
+                    quranProgress: 0,
+                    checks: {},
+                    tikrar: {},
+                    reflections: {}
+                });
+                appState.activeId = newId;
+                showToast(`Peserta ${profileData.name} berhasil ditambahkan!`);
+            }
             saveState();
-            renderProfile();
             closeProfileModal();
-            showToast('Profil santri berhasil diperbarui!');
+            renderProfile();
+            updateDashboard();
+            renderChecklist();
         });
 
-        // ==========================================
-        // 5. CEKPOINT HARIAN
-        // ==========================================
         function renderDaySelector() {
-            const container = document.getElementById('daySelector');
-            container.innerHTML = '';
-
-            DAYS.forEach(day => {
-                const completedCount = Object.values(appState.checks[day.id] || {}).filter(Boolean).length;
-                const isActive = day.id === activeDay;
-                const pct = Math.round((completedCount / TASK_TEMPLATE.length) * 100);
-
-                const btn = document.createElement('button');
-                btn.onclick = () => { activeDay = day.id; renderDaySelector(); renderChecklist(); };
-                btn.className = `shrink-0 px-4 py-2.5 rounded-xl border transition text-left min-w-[92px] ${
-                    isActive 
-                    ? 'bg-emerald-700 border-emerald-700 text-white shadow-md shadow-emerald-700/20' 
-                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                }`;
-                btn.innerHTML = `
-                    <div class="text-xs font-bold">${day.label}</div>
-                    <div class="text-[10px] ${isActive ? 'text-emerald-200' : 'text-slate-400'} mt-0.5">${day.date.replace(' 2026', '')}</div>
-                    <div class="w-full h-1.5 rounded-full mt-2 ${isActive ? 'bg-emerald-900/50' : 'bg-slate-200'} overflow-hidden">
-                        <div class="h-full ${isActive ? 'bg-amber-400' : 'bg-emerald-500'}" style="width: ${pct}%"></div>
-                    </div>
+            const el = document.getElementById('daySelector');
+            el.innerHTML = DAYS.map(d => {
+                const isActive = d.id === activeDay;
+                return `
+                    <button type="button" onclick="activeDay='${d.id}'; renderChecklist();" class="shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition ${
+                        isActive
+                        ? 'bg-emerald-700 text-white shadow-sm'
+                        : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200'
+                    }">
+                        <div>${d.label}</div>
+                        <div class="text-[10px] font-medium ${isActive ? 'text-emerald-200' : 'text-slate-400'}">${d.date.replace(' 2026', '')}</div>
+                    </button>
                 `;
-                container.appendChild(btn);
-            });
+            }).join('');
+        }
+
+        function renderQuranTracker() {
+            const container = document.getElementById('quranDailyTracker');
+            if (!container) return;
+            const active = getActiveParticipant();
+            const p = active.profile;
+            const surah = QURAN_DB.find(s => s.id === p.surahId) || QURAN_DB[0];
+            const totalTargetAyat = Math.max(1, p.ayatEnd - p.ayatStart + 1);
+            const doneAyat = Math.min(totalTargetAyat, active.quranProgress || 0);
+            const remaining = Math.max(0, totalTargetAyat - doneAyat);
+            const pct = Math.round((doneAyat / totalTargetAyat) * 100);
+            const dailyQuota = Math.max(1, Math.ceil(totalTargetAyat / 14));
+            const nextStart = p.ayatStart + doneAyat;
+            const nextEnd = Math.min(p.ayatEnd, nextStart + dailyQuota - 1);
+
+            container.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <div class="text-xs font-bold text-amber-800 uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="fa-solid fa-book-quran"></i> Target Harian • ${surah.name}
+                        </div>
+                        <h4 class="text-base font-extrabold text-slate-800 mt-1">
+                            ${remaining > 0 ? `Fokus Hari Ini: Ayat ${nextStart} – ${nextEnd} (${dailyQuota} ayat/hari)` : 'Alhamdulillah, Target Surat Selesai!'}
+                        </h4>
+                        <p class="text-xs text-slate-600 mt-0.5">
+                            Tercapai <strong>${doneAyat}</strong> dari <strong>${totalTargetAyat}</strong> ayat • Sisa <strong>${remaining} ayat</strong>
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="updateQuranAyat(-1)" class="w-9 h-9 rounded-xl bg-white border border-amber-300 text-amber-700 font-bold hover:bg-amber-100 transition">-1</button>
+                        <button type="button" onclick="updateQuranAyat(1)" class="px-3.5 h-9 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">+1 Ayat</button>
+                        <button type="button" onclick="updateQuranAyat(${dailyQuota})" class="px-3.5 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">+${dailyQuota} Target</button>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <div class="flex justify-between text-[11px] font-bold text-amber-800 mb-1">
+                        <span>Progres Hafalan</span>
+                        <span>${pct}%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-amber-200/70 rounded-full overflow-hidden">
+                        <div class="h-full bg-gradient-to-r from-amber-500 to-emerald-500 rounded-full transition-all duration-500" style="width:${pct}%"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function resetAllData() {
+            if (!requireAdmin()) return;
+            if (!confirm('Reset seluruh progres peserta aktif?')) return;
+            const active = getActiveParticipant();
+            active.checks = {};
+            active.tikrar = {};
+            active.reflections = {};
+            active.quranProgress = 0;
+            saveState();
+            renderChecklist();
+            updateDashboard();
+            showToast('Data progres peserta aktif telah direset.');
+        }
+
+        // Audio feedback lembut tanpa file eksternal (Web Audio API)
+        function playChime(type = 'check') {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                if (type === 'check') {
+                    osc.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
+                    osc.frequency.exponentialRampToValueAtTime(783.99, ctx.currentTime + 0.12); // G5
+                    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.25);
+                } else {
+                    osc.frequency.setValueAtTime(440, ctx.currentTime);
+                    gain.gain.setValueAtTime(0.05, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.1);
+                }
+            } catch (e) {}
+        }
+
+        function taskTimeRange(task) {
+            // Baca rentang HH:MM - HH:MM dari jadwal. Tugas satu waktu dibuka
+            // selama 60 menit sejak jam yang tercantum.
+            const matches = [...String(task.time || '').matchAll(/(\d{1,2}):(\d{2})/g)];
+            const toHour = m => Number(m[1]) + Number(m[2]) / 60;
+            if (matches.length >= 2) return { start: toHour(matches[0]), end: toHour(matches[1]) };
+            if (matches.length === 1) {
+                const start = toHour(matches[0]);
+                return { start, end: task.endHour && task.endHour > start ? task.endHour : Math.min(24, start + 1) };
+            }
+            return { start: 0, end: 0 };
+        }
+
+        function isTaskLocked(dayId, task) {
+            // Semua kategori termasuk hafalan hanya dapat dicentang pada rentang jadwal.
+            const targetIdx = DAYS.findIndex(d => d.id === dayId);
+            if (targetIdx < 0) return true;
+            const scheduleStart = new Date(2026, 11, 21); // Senin, 21 Desember 2026
+            const targetDate = new Date(scheduleStart);
+            targetDate.setDate(scheduleStart.getDate() + targetIdx);
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const target = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate());
+            if (target.getTime() !== today.getTime()) return true; // hari lampau maupun hari mendatang
+            const currentHour = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
+            const range = taskTimeRange(task);
+            return currentHour < range.start || currentHour >= range.end;
+        }
+
+        function taskLockReason(task, dayId) {
+            const targetIdx = DAYS.findIndex(d => d.id === dayId);
+            const start = new Date(2026, 11, 21); start.setDate(start.getDate() + targetIdx);
+            const now = new Date();
+            const dayNow = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+            const dayTarget = new Date(start.getFullYear(), start.getMonth(), start.getDate()).getTime();
+            if (dayTarget > dayNow) return 'Belum waktunya';
+            if (dayTarget < dayNow) return 'Waktu terlewat';
+            const r = taskTimeRange(task);
+            const h = now.getHours() + now.getMinutes()/60;
+            return h < r.start ? 'Belum waktunya' : 'Waktu terlewat';
         }
 
         function renderChecklist() {
             renderDaySelector();
+            renderQuranTracker();
+            renderCategoryFilterBar();
+            const active = getActiveParticipant();
             const dayObj = DAYS.find(d => d.id === activeDay);
             document.getElementById('activeDayDate').textContent = `${dayObj.label}, ${dayObj.date}`;
             
-            const dayChecks = appState.checks[activeDay] || {};
+            const dayChecks = active.checks[activeDay] || {};
             const completed = Object.values(dayChecks).filter(Boolean).length;
             const total = TASK_TEMPLATE.length;
             const pct = Math.round((completed / total) * 100);
@@ -667,9 +1071,10 @@
             document.getElementById('dayProgressText').textContent = `${completed} / ${total}`;
             document.getElementById('dayProgressCircle').textContent = `${pct}%`;
 
-            // Kelompokkan tugas berdasarkan session
+            // Kelompokkan tugas berdasarkan session & filter kategori
             const sessions = {};
             TASK_TEMPLATE.forEach(task => {
+                if (activeFilter !== 'all' && task.category !== activeFilter) return;
                 if (!sessions[task.session]) sessions[task.session] = [];
                 sessions[task.session].push(task);
             });
@@ -677,92 +1082,315 @@
             const container = document.getElementById('checklistContainer');
             container.innerHTML = '';
 
+            const tikrarCounts = (active.tikrar && active.tikrar[activeDay]) ? active.tikrar[activeDay] : {};
+
             Object.keys(sessions).forEach(sessionName => {
                 const groupDiv = document.createElement('div');
                 groupDiv.className = 'bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100';
                 
                 let itemsHTML = sessions[sessionName].map(task => {
                     const isChecked = !!dayChecks[task.id];
+                    const isLocked = isTaskLocked(activeDay, task);
                     const meta = CATEGORY_META[task.category];
+                    const isTikrarTask = task.id === 't2';
+                    const tCount = tikrarCounts[task.id] || 0;
+
                     return `
-                        <label class="block cursor-pointer group">
-                            <input type="checkbox" class="task-checkbox sr-only" ${isChecked ? 'checked' : ''} onchange="toggleTask('${activeDay}', '${task.id}')">
-                            <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-100 bg-slate-50/60 hover:bg-slate-50 transition">
-                                <div class="flex items-center gap-3.5">
-                                    <div class="check-circle w-6 h-6 rounded-full border-2 border-slate-300 flex items-center justify-center text-transparent transition shrink-0">
-                                        <i class="fa-solid fa-check text-xs"></i>
-                                    </div>
-                                    <div>
-                                        <div class="task-title font-semibold text-sm text-slate-800 transition">${task.title}</div>
-                                        <div class="flex flex-wrap items-center gap-2 mt-1">
-                                            <span class="text-[11px] text-slate-500 font-medium"><i class="fa-regular fa-clock mr-1"></i>${task.time}</span>
-                                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${meta.bg} ${meta.text}">${meta.label}</span>
+                        <div class="rounded-xl border transition ${
+                            isChecked ? 'bg-emerald-50/70 border-emerald-200'
+                            : isLocked ? 'bg-slate-100/80 border-slate-200 opacity-75'
+                            : 'bg-slate-50/60 border-slate-100 hover:bg-slate-50'
+                        }">
+                            <label class="block ${isLocked ? 'cursor-not-allowed' : 'cursor-pointer'} group">
+                                <input type="checkbox" class="task-checkbox sr-only" ${isChecked ? 'checked' : ''} ${isLocked ? 'disabled' : ''} onchange="toggleTask('${activeDay}', '${task.id}')">
+                                <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl transition">
+                                    <div class="flex items-center gap-3.5">
+                                        <div class="check-circle w-6 h-6 rounded-full border-2 ${isLocked ? 'border-slate-300 bg-slate-200 text-slate-500' : 'border-slate-300 text-transparent'} flex items-center justify-center transition-all duration-200 shrink-0">
+                                            <i class="fa-solid ${isLocked ? 'fa-lock text-[10px]' : 'fa-check text-xs'}"></i>
+                                        </div>
+                                        <div>
+                                            <div class="task-title font-semibold text-sm ${isLocked ? 'text-slate-500' : 'text-slate-800'} transition flex items-center gap-2 flex-wrap">
+                                                ${task.title}
+                                                ${isLocked ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700"><i class="fa-solid fa-lock mr-1"></i>${taskLockReason(task, activeDay)}</span>` : '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700"><i class="fa-solid fa-unlock mr-1"></i>Waktu aktif</span>'}
+                                                
+                                            </div>
+                                            <div class="flex flex-wrap items-center gap-2 mt-1">
+                                                <span class="text-[11px] text-slate-500 font-medium"><i class="fa-regular fa-clock mr-1"></i>${task.time}</span>
+                                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${meta.bg} ${meta.text}">${meta.label}</span>
+                                            </div>
+                                            ${task.tip ? `<div class="text-[11px] text-slate-500 mt-1.5 italic"><i class="fa-solid fa-lightbulb text-amber-400 mr-1"></i>${task.tip}</div>` : ''}
                                         </div>
                                     </div>
+                                    <div class="w-8 h-8 rounded-lg bg-white border border-slate-100 text-slate-400 flex items-center justify-center shrink-0 hidden sm:flex">
+                                        <i class="fa-solid ${task.icon} text-xs"></i>
+                                    </div>
                                 </div>
-                                <div class="w-8 h-8 rounded-lg bg-white border border-slate-100 text-slate-400 flex items-center justify-center shrink-0 hidden sm:flex">
-                                    <i class="fa-solid ${task.icon} text-xs"></i>
+                            </label>
+                            ${isTikrarTask ? `
+                                <div class="px-3.5 pb-3.5 pt-0 flex items-center justify-between gap-2 border-t border-slate-200/60 mt-1 pt-2.5">
+                                    <span class="text-[11px] font-semibold text-amber-700">
+                                        <i class="fa-solid fa-repeat mr-1"></i> Counter Tikrar (Target 5x)
+                                    </span>
+                                    <div class="flex items-center gap-1.5">
+                                        <button type="button" onclick="incrementTikrar('${activeDay}', '${task.id}', 5)" ${isLocked ? 'disabled' : ''} class="pop-anim disabled:opacity-40 disabled:cursor-not-allowed px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold shadow-sm transition">
+                                            Baca +1 (${tCount}/5)
+                                        </button>
+                                        ${tCount > 0 ? `<button type="button" onclick="resetTikrar('${activeDay}', '${task.id}')" ${isLocked ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-500 text-[11px] hover:bg-slate-100"><i class="fa-solid fa-rotate-left"></i></button>` : ''}
+                                    </div>
                                 </div>
-                            </div>
-                        </label>
+                            ` : ''}
+                        </div>
                     `;
                 }).join('');
 
                 groupDiv.innerHTML = `
-                    <h4 class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span> ${sessionName}
-                    </h4>
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="text-xs font-extrabold text-slate-400 uppercase tracking-wider flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> ${sessionName}
+                        </h4>
+                        <button type="button" onclick="completeSession('${sessionName}')" class="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg transition">
+                            Selesaikan Sesi
+                        </button>
+                    </div>
                     <div class="space-y-2.5">${itemsHTML}</div>
                 `;
                 container.appendChild(groupDiv);
             });
+
+            renderDailyReflection();
+        }
+
+        function renderCategoryFilterBar() {
+            const bar = document.getElementById('categoryFilterBar');
+            if (!bar) return;
+            const filters = [
+                { id: 'all', label: 'Semua Tugas' },
+                { id: 'ibadah', label: 'Ibadah' },
+                { id: 'hafalan', label: 'Hafalan' },
+                { id: 'adab', label: 'Adab & Mandiri' },
+                { id: 'ilmu', label: 'Ilmu Syar\'i' }
+            ];
+            bar.innerHTML = filters.map(f => `
+                <button type="button" onclick="setFilter('${f.id}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
+                    activeFilter === f.id
+                    ? 'bg-emerald-700 text-white shadow-sm'
+                    : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                }">${f.label}</button>
+            `).join('');
+        }
+
+        function setFilter(filterId) {
+            activeFilter = filterId;
+            renderChecklist();
+        }
+
+        function incrementTikrar(dayId, taskId, target) {
+            const active = getActiveParticipant();
+            if (!active.tikrar) active.tikrar = {};
+            if (!active.tikrar[dayId]) active.tikrar[dayId] = {};
+            const next = Math.min(target, (active.tikrar[dayId][taskId] || 0) + 1);
+            active.tikrar[dayId][taskId] = next;
+            if (next >= target) {
+                if (!active.checks[dayId]) active.checks[dayId] = {};
+                if (!active.checks[dayId][taskId]) {
+                    active.checks[dayId][taskId] = true;
+                    fireConfetti();
+                    playChime('check');
+                    showToast('MasyaAllah! Target Tikrar 5x tercapai & otomatis dicentang.');
+                }
+            } else {
+                playChime('tap');
+            }
+            saveState();
+            renderChecklist();
+            updateDashboard();
+        }
+
+        function resetTikrar(dayId, taskId) {
+            const active = getActiveParticipant();
+            if (active.tikrar && active.tikrar[dayId]) {
+                active.tikrar[dayId][taskId] = 0;
+                saveState();
+                renderChecklist();
+            }
+        }
+
+        function completeSession(sessionName) {
+            const active = getActiveParticipant();
+            if (!active.checks[activeDay]) active.checks[activeDay] = {};
+            let unlockedCount = 0;
+            TASK_TEMPLATE.filter(t => t.session === sessionName).forEach(t => {
+                if (!isTaskLocked(activeDay, t)) {
+                    active.checks[activeDay][t.id] = true;
+                    unlockedCount++;
+                }
+            });
+            playChime('check');
+            if (unlockedCount > 0) {
+                fireConfetti();
+                showToast(`Alhamdulillah! ${unlockedCount} tugas sesi "${sessionName}" selesai!`);
+            } else {
+                showToast('Semua tugas non-hafalan di sesi ini sudah terkunci waktu.', 'fa-lock');
+            }
+            saveState();
+            renderChecklist();
+            updateDashboard();
+        }
+
+        function renderDailyReflection() {
+            const card = document.getElementById('dailyReflectionCard');
+            if (!card) return;
+            const active = getActiveParticipant();
+            const ref = (active.reflections && active.reflections[activeDay]) ? active.reflections[activeDay] : { mood: '', note: '' };
+            const moods = [
+                { id: 'semangat', emoji: '😄', label: 'Semangat' },
+                { id: 'tenang', emoji: '😌', label: 'Tenang' },
+                { id: 'lelah', emoji: '😅', label: 'Agak Lelah' },
+                { id: 'tantangan', emoji: '💪', label: 'Tertantang' }
+            ];
+            card.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-pen-fancy text-amber-500"></i> Refleksi & Mood Hari Ini
+                        </h4>
+                        <p class="text-[11px] text-slate-500">Catat perasaan atau ayat yang paling berkesan hari ini</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    ${moods.map(m => `
+                        <button type="button" onclick="setDailyMood('${m.id}')" class="px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition ${
+                            ref.mood === m.id
+                            ? 'bg-amber-50 border-amber-400 text-amber-800 shadow-sm'
+                            : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                        }">
+                            <span>${m.emoji}</span> ${m.label}
+                        </button>
+                    `).join('')}
+                </div>
+                <div class="flex gap-2">
+                    <input id="reflectionInput" type="text" value="${ref.note.replace(/"/g, '&quot;')}" placeholder="Contoh: Lancar muraja'ah surat Al-Mulk ba'da Subuh..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none text-xs">
+                    <button type="button" onclick="saveDailyNote()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shrink-0">
+                        Simpan
+                    </button>
+                </div>
+            `;
+        }
+
+        function setDailyMood(moodId) {
+            const active = getActiveParticipant();
+            if (!active.reflections) active.reflections = {};
+            if (!active.reflections[activeDay]) active.reflections[activeDay] = { mood: '', note: '' };
+            active.reflections[activeDay].mood = moodId;
+            playChime('tap');
+            saveState();
+            renderDailyReflection();
+        }
+
+        function saveDailyNote() {
+            const active = getActiveParticipant();
+            const val = document.getElementById('reflectionInput').value.trim();
+            if (!active.reflections) active.reflections = {};
+            if (!active.reflections[activeDay]) active.reflections[activeDay] = { mood: '', note: '' };
+            active.reflections[activeDay].note = val;
+            playChime('check');
+            saveState();
+            showToast('Catatan refleksi harian tersimpan!');
         }
 
         function toggleTask(dayId, taskId) {
-            if (!appState.checks[dayId]) appState.checks[dayId] = {};
-            appState.checks[dayId][taskId] = !appState.checks[dayId][taskId];
+            const task = TASK_TEMPLATE.find(t => t.id === taskId); if (!task || isTaskLocked(dayId, task)) return showToast('Checklist hanya aktif pada rentang waktu yang ditentukan.', 'fa-lock');
+            const active = getActiveParticipant();
+            if (!active.checks[dayId]) active.checks[dayId] = {};
+            if (!active.checks[dayId][taskId] && task && isTaskLocked(dayId, task)) {
+                showToast('Waktu tugas ini sudah terlewat & terkunci. Tetap semangat di tugas berikutnya!', 'fa-lock');
+                return;
+            }
+            active.checks[dayId][taskId] = !active.checks[dayId][taskId];
             saveState();
             renderChecklist();
             updateDashboard();
             
-            if (appState.checks[dayId][taskId]) {
-                showToast('MasyaAllah, Barakallahu fiik! Progres tercatat.');
+            if (active.checks[dayId][taskId]) {
+                const completedCount = Object.values(active.checks[dayId]).filter(Boolean).length;
+                playChime('check');
+                if (completedCount === TASK_TEMPLATE.length) {
+                    fireConfetti();
+                    showToast('Maa syaa Allah! Semua cekpoint hari ini SELESAI!');
+                } else {
+                    showToast('MasyaAllah, Barakallahu fiik! Progres tercatat.');
+                }
+            } else {
+                playChime('tap');
             }
         }
 
-        function resetAllData() {
-            const checks = {};
-            DAYS.forEach(d => { checks[d.id] = {}; });
-            appState.checks = checks;
-            saveState();
-            renderChecklist();
-            updateDashboard();
-            showToast('Semua cekpoint telah di-reset ke awal.', 'fa-rotate-left');
+        // Asisten AI Santri Express menggunakan Gemini API
+        async function askSantriAI(event) {
+            event.preventDefault();
+            const input = document.getElementById('aiQuestionInput');
+            const history = document.getElementById('aiChatHistory');
+            const btn = document.getElementById('aiSendBtn');
+            const question = input.value.trim();
+            if (!question) return;
+
+            history.innerHTML += `<div class="bg-amber-400/20 border border-amber-300/30 rounded-xl p-2.5 text-amber-100 ml-6"><strong class="text-amber-300">Kamu:</strong> ${question.replace(/</g, '&lt;')}</div>`;
+            input.value = '';
+            history.scrollTop = history.scrollHeight;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+
+            const loadingId = 'ai-loading-' + Date.now();
+            history.innerHTML += `<div id="${loadingId}" class="bg-white/10 rounded-xl p-2.5 text-emerald-100 italic">Menyiapkan jawaban...</div>`;
+            history.scrollTop = history.scrollHeight;
+
+            try {
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                const payload = {
+                    contents: [{ parts: [{ text: question }] }],
+                    systemInstruction: {
+                        parts: [{ text: "Kamu adalah Asisten AI 'Santri Express' yang ramah, ringkas, dan bermanhaj salaf. Jawab pertanyaan santri seputar menghafal Al-Qur'an, muraja'ah, adab di rumah, dan konsistensi liburan dalam bahasa Indonesia yang mudah dipahami." }]
+                    }
+                };
+                const res = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Maaf, belum bisa menjawab saat ini. Coba tanyakan kembali ya.';
+                const loadEl = document.getElementById(loadingId);
+                if (loadEl) loadEl.outerHTML = `<div class="bg-white/10 rounded-xl p-2.5 text-emerald-50"><strong class="text-amber-300">Asisten:</strong> ${reply.replace(/</g, '&lt;').replace(/\n/g, '<br>')}</div>`;
+            } catch (err) {
+                const loadEl = document.getElementById(loadingId);
+                if (loadEl) loadEl.outerHTML = `<div class="bg-rose-500/20 border border-rose-400/30 rounded-xl p-2.5 text-rose-100">Koneksi ke AI sedang gangguan. Coba beberapa saat lagi.</div>`;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Kirim';
+                history.scrollTop = history.scrollHeight;
+            }
         }
 
-        // ==========================================
-        // 6. DASHBOARD, GRAFIK (CHART.JS) & BADGES
-        // ==========================================
         function updateDashboard() {
+            const active = getActiveParticipant();
             const totalPerDay = TASK_TEMPLATE.length;
             const grandTotal = totalPerDay * DAYS.length;
             let grandCompleted = 0;
             let activeDays = 0;
-
             const dailyPercentages = [];
             const catCompleted = { ibadah: 0, hafalan: 0, adab: 0, ilmu: 0 };
             const catTotal = { ibadah: 0, hafalan: 0, adab: 0, ilmu: 0 };
 
-            TASK_TEMPLATE.forEach(t => { catTotal[t.category] += DAYS.length; });
-
-            DAYS.forEach(day => {
-                const dayChecks = appState.checks[day.id] || {};
+            DAYS.forEach(d => {
+                const dayChecks = active.checks[d.id] || {};
                 let dayDone = 0;
-                TASK_TEMPLATE.forEach(task => {
-                    if (dayChecks[task.id]) {
+                TASK_TEMPLATE.forEach(t => {
+                    catTotal[t.category]++;
+                    if (dayChecks[t.id]) {
                         dayDone++;
                         grandCompleted++;
-                        catCompleted[task.category]++;
+                        catCompleted[t.category]++;
                     }
                 });
                 if (dayDone > 0) activeDays++;
@@ -788,6 +1416,116 @@
 
             renderCharts(dailyPercentages, catCompleted);
             renderBadges(totalPct, activeDays, hafalanPct, grandCompleted);
+            renderAllParticipantsDashboard();
+        }
+
+        function renderAllParticipantsDashboard() {
+            const grandTotalPerSantri = TASK_TEMPLATE.length * DAYS.length;
+            const summary = appState.participants.map(pt => {
+                let done = 0;
+                let activeDaysCount = 0;
+                DAYS.forEach(d => {
+                    const dc = pt.checks[d.id] || {};
+                    const dayDone = Object.values(dc).filter(Boolean).length;
+                    done += dayDone;
+                    if (dayDone > 0) activeDaysCount++;
+                });
+                const totalTargetAyat = Math.max(1, pt.profile.ayatEnd - pt.profile.ayatStart + 1);
+                const ayatDone = Math.min(totalTargetAyat, pt.quranProgress || 0);
+                const consistencyPct = Math.round((done / grandTotalPerSantri) * 100);
+                const hafalanPct = Math.round((ayatDone / totalTargetAyat) * 100);
+                return {
+                    id: pt.id,
+                    name: pt.profile.name,
+                    className: pt.profile.className,
+                    consistencyPct,
+                    ayatDone,
+                    totalTargetAyat,
+                    hafalanPct,
+                    activeDaysCount
+                };
+            });
+
+            // Urutkan dari konsistensi tertinggi lalu jumlah ayat terbanyak
+            summary.sort((a, b) => b.consistencyPct - a.consistencyPct || b.ayatDone - a.ayatDone);
+
+            const totalParticipants = summary.length;
+            const avgConsistency = totalParticipants ? Math.round(summary.reduce((s, x) => s + x.consistencyPct, 0) / totalParticipants) : 0;
+            const totalAyatAll = summary.reduce((s, x) => s + x.ayatDone, 0);
+            const topSantri = summary[0];
+
+            document.getElementById('allTotalParticipants').textContent = `${totalParticipants} Santri`;
+            document.getElementById('allAvgConsistency').textContent = `${avgConsistency}%`;
+            document.getElementById('allTotalAyat').textContent = `${totalAyatAll} Ayat`;
+            document.getElementById('allTopSantri').textContent = topSantri ? `${topSantri.name} (${topSantri.consistencyPct}%)` : '-';
+
+            // Grafik Horizontal Bar Perbandingan Peserta
+            const ctxAll = document.getElementById('allParticipantsChart');
+            if (ctxAll) {
+                if (allParticipantsChartInstance) allParticipantsChartInstance.destroy();
+                allParticipantsChartInstance = new Chart(ctxAll.getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: summary.map(s => s.name.split(' ')[0]),
+                        datasets: [
+                            {
+                                label: 'Konsistensi (%)',
+                                data: summary.map(s => s.consistencyPct),
+                                backgroundColor: '#10b981',
+                                borderRadius: 6
+                            },
+                            {
+                                label: 'Hafalan (%)',
+                                data: summary.map(s => s.hafalanPct),
+                                backgroundColor: '#f59e0b',
+                                borderRadius: 6
+                            }
+                        ]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+                            tooltip: { backgroundColor: '#0f172a', cornerRadius: 8 }
+                        },
+                        scales: {
+                            x: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%', font: { size: 10 } } },
+                            y: { ticks: { font: { size: 11, weight: 'bold' } } }
+                        }
+                    }
+                });
+            }
+
+            // Daftar Highlight & Motivasi tiap peserta
+            const listEl = document.getElementById('allParticipantsHighlightList');
+            if (listEl) {
+                listEl.innerHTML = summary.map((s, idx) => {
+                    const isTop = idx === 0 && s.consistencyPct > 0;
+                    const badgeColor = idx === 0 ? 'bg-amber-100 text-amber-800 border-amber-300' : idx === 1 ? 'bg-slate-200 text-slate-700 border-slate-300' : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                    const isActive = s.id === appState.activeId;
+                    return `
+                        <div onclick="switchParticipant('${s.id}')" class="cursor-pointer p-3 rounded-xl border transition flex items-center justify-between gap-3 ${isActive ? 'bg-emerald-50 border-emerald-400 shadow-sm' : 'bg-white border-slate-100 hover:bg-slate-50'}">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-8 h-8 rounded-lg border font-extrabold text-xs flex items-center justify-center shrink-0 ${badgeColor}">
+                                    #${idx + 1}
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="font-bold text-sm text-slate-800 truncate flex items-center gap-1.5">
+                                        ${s.name} ${isTop ? '<i class="fa-solid fa-crown text-amber-500 text-xs"></i>' : ''}
+                                    </div>
+                                    <div class="text-[11px] text-slate-500">${s.className} • ${s.ayatDone}/${s.totalTargetAyat} ayat</div>
+                                </div>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <div class="text-sm font-extrabold text-emerald-700">${s.consistencyPct}%</div>
+                                <div class="text-[10px] font-semibold text-amber-600">${s.activeDaysCount}/7 hr aktif</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
         }
 
         function renderCharts(dailyPercentages, catCompleted) {
@@ -964,6 +1702,7 @@
             renderProfile();
             updateDashboard();
             renderChecklist();
+            renderAdminPanel();
         };
     </script>
 </body>
