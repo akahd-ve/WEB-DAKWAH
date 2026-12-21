@@ -844,8 +844,9 @@
             ).join('');
         }
 
+        // Tambah Peserta dan Edit Target dapat diakses langsung oleh semua pengguna,
+        // tanpa login admin. Akses panel admin dan tindakan administratif lain tetap terlindungi.
         function openProfileModal(mode = 'edit') {
-            if (!requireAdmin()) return;
             document.getElementById('formMode').value = mode;
             const surahSelect = document.getElementById('inputSurah');
             surahSelect.innerHTML = QURAN_DB.map(s => `<option value="${s.id}">${s.name} (${s.totalAyat} ayat)</option>`).join('');
